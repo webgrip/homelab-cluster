@@ -191,7 +191,9 @@ Debugging trick for "which repos are skipped and why": `renovate --autodiscover 
 
 ## Where Renovate runs
 
-Every RenovateJob (`webgrip-forgejo`, `webgrip-gitops`, `ploeg-hq`, `wellhead-dev`) prefers any node other than `fringe-workstation` (node affinity, weight 100) and falls back to it only when worker-1 and worker-2 have no room. The operator copies `spec.affinity` into both its discovery and its executor Jobs.
+Every RenovateJob (`webgrip-forgejo`, `webgrip-gitops`, `wellhead-dev`) prefers any node other than `fringe-workstation` (node affinity, weight 100) and falls back to it only when worker-1 and worker-2 have no room. The operator copies `spec.affinity` into both its discovery and its executor Jobs.
+
+Renovate for `unfold-hq/unfold` and `ploeg-hq/ploeg` does not run here. Since 2026-12-17 each repository runs it in its own GitHub Actions ([`on_renovate.yml`](https://github.com/unfold-hq/unfold/blob/development/.github/workflows/on_renovate.yml), [`renovate.yml`](https://github.com/ploeg-hq/ploeg/blob/development/.github/workflows/renovate.yml)) with a token minted from its repository secrets `RENOVATE_APP_ID` and `RENOVATE_APP_PRIVATE_KEY`. Those secrets live on GitHub only; the owner sets and rotates them with `gh secret set` ([ploeg-hq](github-app-ploeg-hq.md#the-renovate-app), [unfold-hq](github-app-unfold-hq.md#two-apps-not-one)).
 
 Why: on 2026-11-01 every Renovate pod in the namespace ran on `fringe-workstation`. The `dedicated=fringe` taint the jobs tolerated was retired on 2026-06-19, so nothing kept them off it, and the scheduler favours the node that already holds the multi-GB `renovate:*-full` image. Each repository run writes about 1 GB, about 300 GB a day in all. That node's 256 GB SATA SSD also holds Forgejo, its Postgres and the CI Docker daemon: it wrote 1.1 TB in a day against about 0.4-0.5 TB on worker-1 and worker-2, and spent 37% of the week stalled on disk IO against 1-2% on the other workers. Builds on it lost their BuildKit session halfway (`frontend grpc server closed unexpectedly`, `forwarding Ping: no such job`); all 17 such errors in two weeks came from that node.
 

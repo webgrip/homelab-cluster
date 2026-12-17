@@ -1,7 +1,7 @@
 import { createSign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-const USER_AGENT = 'webgrip-renovate-github-app-token-ploeg-hq';
+const USER_AGENT = 'webgrip-renovate-github-app-token-scoped';
 const GITHUB_API_VERSION = '2022-11-28';
 
 class MintFailure extends Error {}
@@ -130,7 +130,7 @@ async function writeRuntimeSecret(minted) {
     metadata: {
       name,
       namespace,
-      labels: { 'app.kubernetes.io/name': 'renovate-github-app-token-ploeg-hq' },
+      labels: { 'app.kubernetes.io/name': env('VAULT_ROLE') },
       annotations: { 'renovate.webgrip.io/token-expires-at': minted.expiresAt },
     },
     data: { RENOVATE_TOKEN: Buffer.from(minted.token).toString('base64') },
@@ -151,7 +151,7 @@ async function run() {
     app = await readAppCredentials();
   } catch (error) {
     if (error instanceof AppCredentialsAbsent) {
-      log('app credentials absent: ' + error.message + '; no token minted. Owner step: docs/techdocs/docs/runbooks/github-app-ploeg-hq.md');
+      log('app credentials absent: ' + error.message + '; no token minted');
       return 0;
     }
     throw error;

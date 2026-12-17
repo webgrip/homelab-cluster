@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
-minter="$repo_root/kubernetes/apps/renovate/renovate-operator/jobs/github-app-token-ploeg-hq.mjs"
-suite="$repo_root/scripts/test_renovate_github_app_token_ploeg_hq.mjs"
+minter="$repo_root/kubernetes/apps/renovate/renovate-operator/jobs/github-app-token-scoped.mjs"
+suite="$repo_root/scripts/test_renovate_github_app_token_scoped.mjs"
 node="${NODE:-node}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -60,6 +60,10 @@ mutate denied-read-is-absent \
   "throw new MintFailure('OpenBao denied reading secret/'" \
   "throw new AppCredentialsAbsent('OpenBao denied reading secret/'" \
   a_denied_openbao_read_fails
+mutate fixed-secret-label \
+  "labels: { 'app.kubernetes.io/name': env('VAULT_ROLE') }" \
+  "labels: { 'app.kubernetes.io/name': 'renovate-github-app-token' }" \
+  present_credentials_write_a_scoped_token
 mutate log-the-token \
   "' written to Secret ' + target" \
   "' written to Secret ' + target + minted.token" \

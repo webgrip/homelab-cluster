@@ -26,26 +26,18 @@ resources:
 
   - ./github-app-token.rbac.yaml
   - ./github-app-token.cronjob.yaml
-  - ./github-app-token-ploeg-hq.cronjob.yaml
   - ./github-app-token-wellhead-dev.cronjob.yaml
-  - ./github-app-token-unfold-hq.cronjob.yaml
-
-  - ./configmap-ploeg-hq.yaml
-  - ./ploeg-hq.yaml
 
   - ./configmap-wellhead-dev.yaml
   - ./wellhead-dev.yaml
-
-  - ./configmap-unfold-hq.yaml
-  - ./unfold-hq.yaml
 
   - ./renovate-credentials.prometheusrule.yaml
   - ./renovate-self-reporting.vmrule.yaml
 
 configMapGenerator:
-  - name: renovate-github-app-token-ploeg-hq-script
+  - name: renovate-github-app-token-scoped-script
     files:
-      - mint.mjs=./github-app-token-ploeg-hq.mjs
+      - mint.mjs=./github-app-token-scoped.mjs
     options:
       annotations:
         kustomize.toolkit.fluxcd.io/substitute: disabled

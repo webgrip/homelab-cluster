@@ -13,21 +13,15 @@ spec:
       rules:
         - alert: GitHubConfigPloegHqNotReady
           expr: |
-            (
-              max by (terraform_namespace, terraform_name) (
-                tofu_terraform_status_condition{
-                  terraform_namespace="github-config",
-                  terraform_name="ploeg-hq",
-                  type="Ready",
-                  status!="True",
-                  reason!="TerraformPlannedWithChanges"
-                }
-              ) == 1
-            )
-            and on ()
-            (
-              max(last_over_time(github_secrets_bridge_app_credentials_present{owner="ploeg-hq"}[2h])) == 1
-            )
+            max by (terraform_namespace, terraform_name) (
+              tofu_terraform_status_condition{
+                terraform_namespace="github-config",
+                terraform_name="ploeg-hq",
+                type="Ready",
+                status!="True",
+                reason!="TerraformPlannedWithChanges"
+              }
+            ) == 1
           for: 3h
           labels:
             severity: warning
@@ -38,7 +32,6 @@ spec:
             description: |-
               What's happening:
               - The ploeg-hq Terraform object in namespace github-config has not been Ready for three hourly reconciles.
-              - It only fires once the ploeg-hq GitHub App credentials exist in OpenBao; before that GitHubAppPloegHqPending (info) is the signal.
               - A plan waiting for approval is excluded: that is the deliberate plan-only state.
 
               Impact/risk:

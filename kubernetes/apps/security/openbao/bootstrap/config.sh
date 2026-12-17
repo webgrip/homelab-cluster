@@ -37,17 +37,14 @@ bao policy write forgejo-repo-config /scripts/forgejo-repo-config.hcl
 bao policy write github-config-ploeg-hq /scripts/github-config-ploeg-hq.hcl
 bao policy write github-config-webgrip /scripts/github-config-webgrip.hcl
 bao policy write github-config-unfold-hq /scripts/github-config-unfold-hq.hcl
-bao policy write github-secrets-bridge /scripts/github-secrets-bridge.hcl
 bao policy write github-mirrors /scripts/github-mirrors.hcl
-bao policy write renovate-github-app-token-ploeg-hq /scripts/renovate-github-app-token-ploeg-hq.hcl
 bao policy write renovate-github-app-token-wellhead-dev /scripts/renovate-github-app-token-wellhead-dev.hcl
-bao policy write renovate-github-app-token-unfold-hq /scripts/renovate-github-app-token-unfold-hq.hcl
 bao policy write homelab-etcd-age-keygen /scripts/homelab-etcd-age-keygen.hcl
 bao policy write unfold-audit-checkpoints /scripts/unfold-audit-checkpoints.hcl
 bao policy write ploegd-connections /scripts/ploegd-connections.hcl
 
 echo "==> kubernetes roles"
-for retired in external-secrets external-secrets-push; do
+for retired in external-secrets external-secrets-push github-secrets-bridge renovate-github-app-token-ploeg-hq renovate-github-app-token-unfold-hq; do
   bao delete "auth/kubernetes/role/$retired" >/dev/null 2>&1
   bao policy delete "$retired" >/dev/null 2>&1
 done
@@ -76,21 +73,12 @@ bao write auth/kubernetes/role/github-config-webgrip \
 bao write auth/kubernetes/role/github-config-unfold-hq \
   bound_service_account_names=github-config-unfold-hq-runner bound_service_account_namespaces=github-config \
   policies=github-config-unfold-hq ttl=30m >/dev/null
-bao write auth/kubernetes/role/github-secrets-bridge \
-  bound_service_account_names=github-secrets-bridge bound_service_account_namespaces=github-secrets-bridge \
-  policies=github-secrets-bridge ttl=10m >/dev/null
 bao write auth/kubernetes/role/github-mirrors \
   bound_service_account_names=github-mirrors bound_service_account_namespaces=github-config \
   policies=github-mirrors ttl=10m >/dev/null
-bao write auth/kubernetes/role/renovate-github-app-token-ploeg-hq \
-  bound_service_account_names=renovate-github-app-token-ploeg-hq bound_service_account_namespaces=renovate \
-  policies=renovate-github-app-token-ploeg-hq ttl=10m >/dev/null
 bao write auth/kubernetes/role/renovate-github-app-token-wellhead-dev \
   bound_service_account_names=renovate-github-app-token-wellhead-dev bound_service_account_namespaces=renovate \
   policies=renovate-github-app-token-wellhead-dev ttl=10m >/dev/null
-bao write auth/kubernetes/role/renovate-github-app-token-unfold-hq \
-  bound_service_account_names=renovate-github-app-token-unfold-hq bound_service_account_namespaces=renovate \
-  policies=renovate-github-app-token-unfold-hq ttl=10m >/dev/null
 bao write auth/kubernetes/role/homelab-etcd-age-keygen \
   bound_service_account_names=homelab-etcd-age-keygen bound_service_account_namespaces=backup \
   policies=homelab-etcd-age-keygen ttl=5m >/dev/null

@@ -1,9 +1,11 @@
 # The wellhead-dev Renovate GitHub App
 
 Renovate keeps the dependencies of `wellhead-dev/wellhead` current through its own GitHub App,
-`wellhead-dev-renovate`, installed on that repository only. The cluster side is a copy of the
-ploeg-hq Renovate path ([github-app-ploeg-hq](github-app-ploeg-hq.md#the-renovate-app)) with other
-names; the token minter runs the same script.
+`wellhead-dev-renovate`, installed on that repository only. It is kept apart from any App with
+Administration for the reason in [github-app-ploeg-hq](github-app-ploeg-hq.md#the-renovate-app).
+The token minter runs `kubernetes/apps/renovate/renovate-operator/jobs/github-app-token-scoped.mjs`
+(ConfigMap `renovate-github-app-token-scoped-script`); `scripts/test-renovate-github-app-token-scoped.sh`
+tests it against a fake GitHub, OpenBao and apiserver, with mutations, in the e2e workflow.
 
 | What | Where | Behaviour |
 | --- | --- | --- |

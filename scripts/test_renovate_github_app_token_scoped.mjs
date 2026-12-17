@@ -35,10 +35,10 @@ function fake(world) {
         res.end(payload === undefined ? '' : JSON.stringify(payload));
       };
       if (req.method === 'POST' && req.url === '/v1/auth/kubernetes/login') {
-        if (body.role !== 'renovate-github-app-token-ploeg-hq' || body.jwt !== 'service-account-jwt') return reply(400, {});
+        if (body.role !== 'renovate-github-app-token-wellhead-dev' || body.jwt !== 'service-account-jwt') return reply(400, {});
         return reply(200, { auth: { client_token: vaultToken } });
       }
-      if (req.method === 'GET' && req.url === '/v1/secret/data/github/ploeg-hq-renovate-app') {
+      if (req.method === 'GET' && req.url === '/v1/secret/data/github/wellhead-dev-renovate-app') {
         if (req.headers['x-vault-token'] !== vaultToken) return reply(403, {});
         if (world.vaultStatus !== 200) return reply(world.vaultStatus, {});
         return reply(200, { data: { data: { app_id: '424242', installation_id: '777', private_key: privateKeyPem } } });
@@ -49,7 +49,7 @@ function fake(world) {
         if (world.githubStatus !== 201) return reply(world.githubStatus, { message: 'The permissions requested are not granted to this installation.' });
         return reply(201, { token: installationToken, expires_at: '2026-10-18T13:00:00Z' });
       }
-      if (req.url === '/api/v1/namespaces/renovate/secrets/renovate-ploeg-hq-token' && req.method === 'PUT') {
+      if (req.url === '/api/v1/namespaces/renovate/secrets/renovate-wellhead-dev-token' && req.method === 'PUT') {
         if (!world.secretExists) return reply(404, {});
         world.written = body;
         return reply(200, body);
@@ -71,14 +71,14 @@ async function mint(world) {
     env: {
       PATH: process.env.PATH,
       VAULT_ADDR: url,
-      VAULT_ROLE: 'renovate-github-app-token-ploeg-hq',
-      APP_SECRET_PATH: 'github/ploeg-hq-renovate-app',
+      VAULT_ROLE: 'renovate-github-app-token-wellhead-dev',
+      APP_SECRET_PATH: 'github/wellhead-dev-renovate-app',
       GITHUB_API: url,
-      GITHUB_REPOSITORIES: 'ploeg',
+      GITHUB_REPOSITORIES: 'wellhead',
       TOKEN_PERMISSIONS: JSON.stringify(permissions),
       KUBERNETES_API: url,
       NAMESPACE: 'renovate',
-      RUNTIME_SECRET_NAME: 'renovate-ploeg-hq-token',
+      RUNTIME_SECRET_NAME: 'renovate-wellhead-dev-token',
       SERVICE_ACCOUNT_TOKEN_PATH: serviceAccountTokenPath,
     },
   });
@@ -111,10 +111,11 @@ const cases = {
     expect(result.code === 0, 'a successful mint must exit 0', result);
     const requests = tokenRequests(result);
     expect(requests.length === 1, 'exactly one token request', result);
-    expect(JSON.stringify(requests[0].body.repositories) === '["ploeg"]', 'the token must be scoped to ploeg only', result);
+    expect(JSON.stringify(requests[0].body.repositories) === '["wellhead"]', 'the token must be scoped to wellhead only', result);
     expect(JSON.stringify(requests[0].body.permissions) === JSON.stringify(permissions), 'the token must request exactly the configured permissions', result);
     const data = result.world.written?.data?.RENOVATE_TOKEN;
     expect(data && Buffer.from(data, 'base64').toString() === installationToken, 'the Secret must carry the minted token as RENOVATE_TOKEN', result);
+    expect(result.world.written?.metadata?.labels?.['app.kubernetes.io/name'] === 'renovate-github-app-token-wellhead-dev', 'the Secret must be labelled with the minter that wrote it', result);
   },
   async a_missing_secret_is_created() {
     const result = await mint({ vaultStatus: 200, githubStatus: 201, secretExists: false });
