@@ -111,6 +111,35 @@ Ensure any future membership adjustments (replacements, learners) maintain three
 
 - `talos/patches/controller/cluster.yaml` enables scheduling on control-plane nodes, turns off the built-in CoreDNS and kube-proxy components, and exposes control-plane metrics on every interface.
 - `talos/patches/global/machine-*.yaml` standardize networking (`10.0.0.0/24`), kubelet node IP detection, sysctls, and time sync.
+- `talos/patches/worker/kubelet-memory-reserve.yaml` (every worker, through `patches.worker` in `talos/nodes.yaml`) reserves memory for the Talos services and the kubelet and makes the kubelet evict pods earlier ([ADR-0093](../adr/adr-0093-workers-reserve-memory-for-the-system-and-evict-before-they-wedge.md)).
+
+### Kubelet memory reserve on workers
+
+| Setting | Value |
+| --- | --- |
+| `systemReserved` | `memory: 1Gi`, plus Talos's own `cpu: 50m`, `pid: "100"`, `ephemeral-storage: 256Mi` |
+| `kubeReserved` | `memory: 1536Mi` |
+| `evictionHard` | `memory.available: 512Mi`; the four disk signals at the kubelet defaults |
+| `evictionSoft` | `memory.available: 1Gi` for `1m30s`, pods get at most 60 s to stop |
+
+A worker's allocatable memory is its capacity minus 3072 MiB, and pods together can use at most
+capacity minus 2560 MiB. The control planes keep Talos's defaults (512 MiB system reserve, 100 MiB
+hard eviction). ADR-0093 has the measurements behind the numbers.
+
+Applying it restarts the kubelet and needs no reboot. One worker at a time, `worker-2` last:
+
+1. Render: `mise exec -- just talos-generate-config`.
+2. Check the node still fits: `kubectl describe node <node>` under "Allocated resources" must show
+   memory requests below capacity minus 3072 MiB. On 2026-12-17 `worker-2` was about 2.4 GiB over;
+   move or shrink workloads there first.
+3. Preview: `mise exec -- talosctl --talosconfig talos/clusterconfig/talosconfig apply-config -n <ip> -e 10.0.0.20 --file talos/clusterconfig/kubernetes-<node>.yaml --dry-run`.
+   Expect only the kubelet `extraConfig` keys to change.
+4. Apply live: `mise exec -- just talos-apply-node <node> '' no-reboot`.
+5. Confirm: `kubectl get --raw /api/v1/nodes/<node>/proxy/configz | jq '.kubeletconfig | {systemReserved, kubeReserved, evictionHard, evictionSoft}'`,
+   then check `kubectl get node <node>` is `Ready` and no pod on it went `Failed` with `OutOfmemory`.
+
+A node that is already wedged (`talosctl memory` near zero, services failing health checks) may
+not take the apply; recover it with a reboot first, then apply.
 
 Any new behavior (taints, sysctls, network changes) should be added via these patch files so `make configure` and `talosctl apply-config` remain deterministic.
 
@@ -141,7 +170,7 @@ Specs below were captured live on **2026-06-19** with `talosctl get` (see [Re-ca
 | fringe-workstation | 10.0.0.23 | HP Z230 Tower Workstation (SKU `WM572ET#ABB`) | Intel Core i7-4770 @ 3.40 GHz (Haswell) | 4C / 8T | 16 GiB | 256 GB SATA SSD (Micron `MTFDDAK256MAM-1K`) | 1 TB SATA HDD (Seagate `ST1000DM003`, 7200 rpm) + DVD-RAM (`sr0`) |
 | worker-1 | 10.0.0.24 | Gigabyte Z87X-D3H (Haswell ATX) | Intel Core i5-4670K @ 3.40 GHz (Haswell, unlocked) | 4C / 4T | **24 GiB** | 1 TB SATA SSD (Samsung `870 EVO 1TB`; replaced the failed Netac 960 GB in 2026-07) | — (USB installer stick still attached, removable) |
 
-The SOYO boards report no SMBIOS vendor/product strings (`Default string`); the `M4` model name comes from the purchase, not firmware, and their Wi-Fi/Bluetooth radios stay disabled in firmware. `fringe-workstation` (HP Z230) and `worker-1` (Gigabyte Z87X-D3H) are repurposed Haswell desktops that report full SMBIOS strings. Kubernetes-reported _allocatable_ memory is slightly below physical (firmware/kernel reserve): soyo ≈ 11.4 GiB of 12 GiB, fringe ≈ 15.3 GiB of 16 GiB, worker-1 ≈ 23.3 GiB of 24 GiB.
+The SOYO boards report no SMBIOS vendor/product strings (`Default string`); the `M4` model name comes from the purchase, not firmware, and their Wi-Fi/Bluetooth radios stay disabled in firmware. `fringe-workstation` (HP Z230) and `worker-1` (Gigabyte Z87X-D3H) are repurposed Haswell desktops that report full SMBIOS strings. Kubernetes-reported _allocatable_ memory is below physical: firmware and the kernel keep some, and the kubelet reserves the rest. Soyo ≈ 11.4 GiB of 12 GiB; on the workers allocatable is capacity minus 3072 MiB once [the kubelet memory reserve](#kubelet-memory-reserve-on-workers) is applied (fringe ≈ 12.3 GiB, worker-1 ≈ 20.3 GiB, worker-2 ≈ 12.6 GiB).
 
 ### Memory modules
 

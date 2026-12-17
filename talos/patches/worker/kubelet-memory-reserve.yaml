@@ -1,0 +1,22 @@
+---
+machine:
+  kubelet:
+    extraConfig:
+      systemReserved:
+        cpu: 50m
+        memory: 1Gi
+        pid: "100"
+        ephemeral-storage: 256Mi
+      kubeReserved:
+        memory: 1536Mi
+      evictionHard:
+        memory.available: 512Mi
+        nodefs.available: 10%
+        nodefs.inodesFree: 5%
+        imagefs.available: 15%
+        imagefs.inodesFree: 5%
+      evictionSoft:
+        memory.available: 1Gi
+      evictionSoftGracePeriod:
+        memory.available: 1m30s
+      evictionMaxPodGracePeriod: 60

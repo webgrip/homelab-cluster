@@ -70,6 +70,7 @@ What the cluster runs on, and the cross-cutting patterns everything above assume
 | [0002](adr-0002-application-workload-placement.md) | Pin application workloads to the worker pool (hard) | accepted | 2026-10-04 |
 | [0003](adr-0003-bootstrap-task-pattern.md) | Bootstrap / one-shot tasks — pick the lowest trigger tier | accepted | 2026-06-14 |
 | [0062](adr-0062-talos-configs-from-plain-talosctl.md) | Talos machine configs come from plain talosctl gen config, driven by a node inventory | accepted | 2026-10-04 |
+| [0093](adr-0093-workers-reserve-memory-for-the-system-and-evict-before-they-wedge.md) | Workers reserve memory for the system and evict pods before they wedge | proposed | 2026-12-17 |
 
 ### 2. Network & zero trust
 
