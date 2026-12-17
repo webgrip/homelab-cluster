@@ -505,6 +505,19 @@ class ManifestTest(unittest.TestCase):
             for path in paths:
                 self.assertIn(f'path "secret/data/{path}" {{\n  capabilities = ["read"]', policy, path)
 
+    def test_each_ploeg_hq_app_pair_carries_the_app_installed_where_its_workflow_acts(self):
+        sources = {spec["secret"]: (spec["owner"], spec["repository"], spec["source"].get("openbao"),
+                                    spec["source"].get("property")) for spec in self.targets}
+        expected = {
+            "RELEASE_CONSUMER_GITHUB_APP_ID": ("ploeg-hq", "ploeg", "github/unfold-hq-bot-app", "app_id"),
+            "RELEASE_CONSUMER_GITHUB_APP_PRIVATE_KEY": ("ploeg-hq", "ploeg", "github/unfold-hq-bot-app", "private_key"),
+            "AGENT_IMAGE_PINS_GITHUB_APP_ID": ("ploeg-hq", "ploeg", "github/ploeg-hq-renovate-app", "app_id"),
+            "AGENT_IMAGE_PINS_GITHUB_APP_PRIVATE_KEY": ("ploeg-hq", "ploeg", "github/ploeg-hq-renovate-app",
+                                                        "private_key"),
+        }
+        for secret, source in expected.items():
+            self.assertEqual(sources.get(secret), source, secret)
+
     def test_the_cronjob_reads_the_targets_file_the_kustomization_ships(self):
         self.assertIn("targets.json=./targets.json", (BRIDGE_APP_DIR / "kustomization.yaml").read_text())
         self.assertIn("{name: TARGETS_PATH, value: /scripts/targets.json}", (BRIDGE_APP_DIR / "cronjob.yaml").read_text())

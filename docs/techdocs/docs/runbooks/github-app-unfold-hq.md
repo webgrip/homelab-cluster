@@ -150,6 +150,8 @@ does not stop the others, and the run exits 1 once all have been tried.
 | --- | --- | --- | --- |
 | `ploeg-hq/ploeg` | `RELEASE_CONSUMER_GITHUB_APP_ID` | `github/unfold-hq-bot-app` `app_id` | `ploeg-hq-gitops` |
 | `ploeg-hq/ploeg` | `RELEASE_CONSUMER_GITHUB_APP_PRIVATE_KEY` | `github/unfold-hq-bot-app` `private_key` | `ploeg-hq-gitops` |
+| `ploeg-hq/ploeg` | `AGENT_IMAGE_PINS_GITHUB_APP_ID` | `github/ploeg-hq-renovate-app` `app_id` | `ploeg-hq-gitops` |
+| `ploeg-hq/ploeg` | `AGENT_IMAGE_PINS_GITHUB_APP_PRIVATE_KEY` | `github/ploeg-hq-renovate-app` `private_key` | `ploeg-hq-gitops` |
 | `unfold-hq/unfold` | `CLOUDFLARE_API_TOKEN` | `cloudflare/deploy` `CLOUDFLARE_API_TOKEN` | `unfold-hq-gitops` |
 | `unfold-hq/unfold` | `CLOUDFLARE_ACCOUNT_ID` | `cloudflare/deploy` `CLOUDFLARE_ACCOUNT_ID` | `unfold-hq-gitops` |
 | `unfold-hq/unfold` | `CLOUDFLARE_DNS_READ_TOKEN` | `cloudflare/dns/unfoldhq-dev-ro` `token` | `unfold-hq-gitops` |

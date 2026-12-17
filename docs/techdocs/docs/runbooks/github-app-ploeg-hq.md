@@ -9,7 +9,7 @@ waits for it.
 | Mechanism | Path | Owns | Runs |
 | --- | --- | --- | --- |
 | GitHub module | model: entry `ploeg-hq/ploeg` in `kubernetes/apps/repo-config/repo-config/model/repos.yaml` plus the `github` block of the `baseline` profile; module: `kubernetes/apps/repo-config/repo-config/tofu-github/`; object: `kubernetes/apps/github-config/ploeg-hq/` (namespace `github-config`, `vars.github_owner: ploeg-hq`) | the three rulesets, repository settings, default branch, Actions permissions, the `RELEASE_CONSUMERS` variable | tofu-controller `Terraform/ploeg-hq`, hourly, `approvePlan: auto` |
-| GitHub secrets bridge | `kubernetes/apps/github-secrets-bridge/` (namespace `github-secrets-bridge`) | Actions secrets `RELEASE_CONSUMER_GITHUB_APP_ID` and `RELEASE_CONSUMER_GITHUB_APP_PRIVATE_KEY` (the `unfold-hq-bot` App, [unfold-hq runbook](github-app-unfold-hq.md#the-secrets-bridge)) | CronJob `github-secrets-bridge`, hourly at :41 |
+| GitHub secrets bridge | `kubernetes/apps/github-secrets-bridge/` (namespace `github-secrets-bridge`) | Actions secrets `RELEASE_CONSUMER_GITHUB_APP_*` and `AGENT_IMAGE_PINS_GITHUB_APP_*` ([which App each comes from](#which-app-each-ploeg-hq-actions-secret-carries)) | CronJob `github-secrets-bridge`, hourly at :41 |
 
 They sit in separate namespaces on purpose: the tf-runner Role may read Secrets in its own
 namespace, so `github-config` holds no Secret but the runner's state and plan, and the bridge's
@@ -235,6 +235,30 @@ its own App, source and state ConfigMap. Its first target, `RELEASE_CONSUMER_TOK
 `secret/forgejo/ploeg-release`, was removed on 2026-11-16 when Ploeg's release consumer became
 GitHub-only. The list and how to add a target:
 [github-app-unfold-hq](github-app-unfold-hq.md#the-secrets-bridge).
+
+## Which App each ploeg-hq Actions secret carries
+
+The bridge writes every `ploeg-hq/ploeg` secret with the `ploeg-hq-gitops` App
+(`secret/github/ploeg-hq-app`, Secrets write). The value it writes is the credential of another
+App, chosen by where the Ploeg workflow that reads it has to act:
+
+| Secret pair on `ploeg-hq/ploeg` | App it carries (OpenBao source) | Installed on | Read by | Why this App |
+| --- | --- | --- | --- | --- |
+| `RELEASE_CONSUMER_GITHUB_APP_ID`, `RELEASE_CONSUMER_GITHUB_APP_PRIVATE_KEY` | `unfold-hq-bot` (`secret/github/unfold-hq-bot-app`) | the `unfold-hq` organisation only | the `release-consumers` job of Ploeg's release workflow | it opens the Ploeg-pin pull request in `unfold-hq/unfold`, so it needs an App installed on `unfold-hq` |
+| `AGENT_IMAGE_PINS_GITHUB_APP_ID`, `AGENT_IMAGE_PINS_GITHUB_APP_PRIVATE_KEY` | `ploeg-hq-renovate` (`secret/github/ploeg-hq-renovate-app`) | `ploeg-hq/ploeg` | the scheduled `.github/workflows/agent-image-pins.yml` | it mints a token for `ploeg-hq/ploeg` itself and pushes a branch and a pull request there, so it needs an App installed on `ploeg-hq` with Contents and Pull requests write |
+
+Until this split, `agent-image-pins.yml` minted its token with the `RELEASE_CONSUMER_*` pair. That
+App is not installed on `ploeg-hq`, so GitHub answered 404 on the installation lookup and every
+scheduled run failed from 2026-11-18. The `RELEASE_CONSUMER_*` pair stays as it is, because the
+release job still needs it in `unfold-hq`. The workflow has to read the `AGENT_IMAGE_PINS_*` pair;
+that change is made in `ploeg-hq/ploeg`, not here.
+
+`ploeg-hq-renovate` already holds the permissions the workflow needs (Contents, Pull requests and
+Workflows write, see [the Renovate App](#the-renovate-app)), so no new App and no new key exist.
+Rotating its key (`bao kv patch secret/github/ploeg-hq-renovate-app private_key=@<new .pem>`)
+reaches both the Renovate token minter and, within the hour, the bridged
+`AGENT_IMAGE_PINS_GITHUB_APP_PRIVATE_KEY`. Its pull requests carry the author
+`ploeg-hq-renovate[bot]`, the same bot that opens Ploeg's Renovate pull requests.
 
 ## Troubleshooting
 

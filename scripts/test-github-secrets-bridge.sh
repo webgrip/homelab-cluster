@@ -160,6 +160,7 @@ manifest_mutate source-not-in-policy policy.hcl 'path "secret/data/cloudflare/de
   capabilities = ["read"]
 }
 ' test_every_openbao_path_the_targets_read_is_granted
+manifest_mutate agent-image-pins-from-an-app-not-on-ploeg-hq targets.json 'renovate-' test_each_ploeg_hq_app_pair_carries_the_app_installed_where_its_workflow_acts
 manifest_mutate targets-not-shipped kustomization.yaml '      - targets.json=./targets.json
 ' test_the_cronjob_reads_the_targets_file_the_kustomization_ships
 

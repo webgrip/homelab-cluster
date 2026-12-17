@@ -30,6 +30,7 @@ spec:
 
               Impact/risk:
               - RELEASE_CONSUMER_GITHUB_APP_ID and RELEASE_CONSUMER_GITHUB_APP_PRIVATE_KEY are not published on ploeg-hq/ploeg, so a Ploeg release opens no Ploeg-pin pull request in unfold-hq/unfold.
+              - AGENT_IMAGE_PINS_GITHUB_APP_ID and AGENT_IMAGE_PINS_GITHUB_APP_PRIVATE_KEY are not published on ploeg-hq/ploeg, so the scheduled Agent image pins workflow cannot mint a token.
 
               Likely causes:
               - The ploeg-hq GitHub App has not been created and installed yet.
@@ -87,7 +88,7 @@ spec:
               - The GitHub Actions secret {{ $labels.secret }} on {{ $labels.owner }}/{{ $labels.repository }} is missing, so the workflow that reads it skips or fails.
 
               Likely causes:
-              - The source value was never stored in OpenBao (the unfold-hq-bot App is not created yet).
+              - The source value was never stored in OpenBao (the unfold-hq-bot App is not created yet, or the ploeg-hq-renovate App key is missing from secret/github/ploeg-hq-renovate-app).
               - The OpenBao path in kubernetes/apps/github-secrets-bridge/github-secrets-bridge/app/targets.json is wrong.
 
               First actions:
@@ -122,6 +123,7 @@ spec:
 
               Impact/risk:
               - Ploeg's release job may hold a stale or missing unfold-hq-bot key, so a Ploeg release opens no Unfold bump.
+              - Ploeg's Agent image pins workflow may hold a stale or missing ploeg-hq-renovate key, so it cannot open its pin pull request in ploeg-hq/ploeg.
               - A rotated Cloudflare deploy token may not reach unfold-hq/unfold, so its deploy workflow authenticates with a revoked token.
 
               Likely causes:
@@ -149,6 +151,7 @@ spec:
 
               Impact/risk:
               - A rotated unfold-hq-bot key is not republished to ploeg-hq/ploeg, so Ploeg's release hook authenticates with a revoked key.
+              - A rotated ploeg-hq-renovate key is not republished to ploeg-hq/ploeg, so the Agent image pins workflow authenticates with a revoked key.
               - The monthly Cloudflare deploy token rotation is not republished to unfold-hq/unfold.
 
               Likely causes:
