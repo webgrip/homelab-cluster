@@ -65,6 +65,7 @@ Links-only index. Each runbook is its own page; authoring recipes live in skills
 
 - [Apps baseline triage](apps-baseline.md)
 - [Harbor (container registry)](harbor.md)
+- [Geldzaken (personal budget dashboard)](geldzaken.md)
 - [Authentik OIDC login failures](authentik-oidc-login.md)
 - [agent-sandbox and Ploeg's sandbox executor](agent-sandbox.md)
 - [gVisor next to Kata on the workers](gvisor-runtime.md)

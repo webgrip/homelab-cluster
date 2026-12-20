@@ -1,0 +1,192 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: geldzaken
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: geldzaken
+  interval: 30m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+      remediateLastFailure: true
+  values:
+    defaultPodOptions:
+      imagePullSecrets:
+        - name: harbor-pull
+      nodeSelector:
+        node.webgrip.io/pool: worker
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+    controllers:
+      geldzaken:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+        containers:
+          dashboard:
+            image:
+              repository: harbor.webgrip.dev/webgrip/geldzaken-dashboard
+              tag: sha-624b4c043d52@sha256:0658fe625b9b9249267a14c703bcd02e9ec6f755db33ddbd6ec17c0643a4d0c0
+            env:
+              TZ: Europe/Amsterdam
+            ports:
+              - name: http
+                containerPort: 8080
+            probes:
+              liveness: &dashboard-probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: http
+                  periodSeconds: 20
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+              readiness: *dashboard-probe
+            securityContext: &hardened
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+          sync:
+            image:
+              repository: harbor.webgrip.dev/webgrip/geldzaken-bank
+              tag: sha-624b4c043d52@sha256:b2551df2c2a58ea463280201e3f9d2a6e76f4cf9b36d1704d2fddb39ae4b738e
+            env:
+              TZ: Europe/Amsterdam
+            securityContext: *hardened
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+              limits:
+                memory: 768Mi
+      actual:
+        strategy: Recreate
+        pod:
+          securityContext:
+            runAsUser: 1001
+            runAsGroup: 1001
+            fsGroup: 1001
+            fsGroupChangePolicy: OnRootMismatch
+        containers:
+          app:
+            image:
+              repository: harbor.webgrip.dev/dockerhub/actualbudget/actual-server
+              tag: 26.12.0@sha256:8d54b6672b0f006b24280899baa16feb84f68b4e79b14040aaaed4227ebe3316
+            env:
+              TZ: Europe/Amsterdam
+              ACTUAL_PORT: "5006"
+              ACTUAL_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+            ports:
+              - name: http
+                containerPort: 5006
+            probes:
+              liveness: &actual-probe
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: http
+                  periodSeconds: 20
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+              readiness: *actual-probe
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 10m
+                memory: 160Mi
+              limits:
+                memory: 768Mi
+    service:
+      geldzaken:
+        controller: geldzaken
+        ports:
+          http:
+            port: 8080
+      actual:
+        controller: actual
+        forceRename: actual
+        ports:
+          http:
+            port: 5006
+    persistence:
+      scherm:
+        existingClaim: geldzaken-scherm
+        advancedMounts:
+          geldzaken:
+            dashboard:
+              - path: /app/var
+      standen:
+        existingClaim: geldzaken-standen
+        advancedMounts:
+          geldzaken:
+            dashboard:
+              - path: /app/feed
+                readOnly: true
+            sync:
+              - path: /app/feed
+      cache:
+        existingClaim: geldzaken-cache
+        advancedMounts:
+          geldzaken:
+            sync:
+              - path: /app/cache
+      koppeling:
+        type: custom
+        volumeSpec:
+          secret:
+            secretName: geldzaken-actual
+            optional: true
+            defaultMode: 0440
+        advancedMounts:
+          geldzaken:
+            sync:
+              - path: /app/config
+                readOnly: true
+      actual:
+        existingClaim: geldzaken-actual
+        advancedMounts:
+          actual:
+            app:
+              - path: /data
+      tmp:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 512Mi
+        advancedMounts:
+          geldzaken:
+            dashboard:
+              - path: /tmp
+            sync:
+              - path: /tmp

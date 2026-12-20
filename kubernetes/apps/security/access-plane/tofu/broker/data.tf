@@ -13,6 +13,7 @@ data "vault_kv_secret_v2" "oidc_client" {
     litellm            = "litellm/oidc"
     cloudflare-access  = "cloudflare/access-oidc"
     longhorn           = "authentik/longhorn-oidc"
+    geldzaken          = "authentik/geldzaken-oidc"
     cluster-dashboards = "authentik/dashboards-oidc"
     omnigraph-explorer = "authentik/omnigraph-explorer-oidc"
     omnigraph-review   = "authentik/omnigraph-review-oidc"

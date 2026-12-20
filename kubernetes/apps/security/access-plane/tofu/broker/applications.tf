@@ -349,6 +349,24 @@ locals {
       extra_scopes           = []
       adopt                  = false
     }
+    geldzaken = {
+      provider_name          = "geldzaken-oidc"
+      app_name               = "Geldzaken"
+      description            = "Personal budget dashboard and its Actual bank sync; private financial records."
+      launch_url             = "https://geld.${var.SECRET_DOMAIN}"
+      client_id              = "geldzaken"
+      client_secret          = data.vault_kv_secret_v2.oidc_client["geldzaken"].data["client_secret"]
+      client_type            = "confidential"
+      signing_key            = true
+      grant_types            = ["authorization_code", "refresh_token"]
+      refresh_token_validity = "hours=12"
+      redirects = [
+        { matching_mode = "strict", url = "https://geld.${var.SECRET_DOMAIN}/oauth2/callback" },
+        { matching_mode = "strict", url = "https://actual.${var.SECRET_DOMAIN}/oauth2/callback" },
+      ]
+      extra_scopes = []
+      adopt        = false
+    }
     cluster-dashboards = {
       provider_name = "cluster-dashboards-oidc"
       app_name      = "Cluster dashboards"
