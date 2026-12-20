@@ -1,0 +1,45 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kyverno.io/clusterpolicy_v1.json
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: image-verify-geldzaken-audit
+  annotations:
+    pod-policies.kyverno.io/autogen-controllers: DaemonSet,Deployment,StatefulSet
+    policies.kyverno.io/title: Geldzaken Release Signatures (Audit)
+    policies.kyverno.io/category: Software Supply Chain
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Pod
+    kyverno.io/kyverno-version: 1.19.1
+    policies.kyverno.io/description: >-
+      Reports Geldzaken images, pulled from GHCR directly or through the Harbor proxy, that lack
+      a keyless cosign signature from the webgrip/geldzaken release workflow (GitHub Actions
+      OIDC, recorded in the public Rekor log).
+spec:
+  validationFailureAction: Audit
+  background: false
+  webhookTimeoutSeconds: 30
+  failurePolicy: Ignore
+  rules:
+    - name: verify-geldzaken-release-signature
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      verifyImages:
+        - imageReferences:
+            - "harbor.${SECRET_DOMAIN}/ghcr/webgrip/geldzaken-*"
+            - "ghcr.io/webgrip/geldzaken-*"
+          required: true
+          mutateDigest: false
+          verifyDigest: true
+          useCache: true
+          attestors:
+            - count: 1
+              entries:
+                - keyless:
+                    issuer: https://token.actions.githubusercontent.com
+                    subjectRegExp: '^https://github\.com/webgrip/geldzaken/\.github/workflows/release\.yml@refs/(tags/v?[0-9]+\.[0-9]+\.[0-9]+.*|heads/main)$'
+                    rekor:
+                      url: https://rekor.sigstore.dev
