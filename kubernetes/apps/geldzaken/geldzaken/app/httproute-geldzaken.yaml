@@ -1,0 +1,55 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: geldzaken
+  annotations:
+    external-dns.alpha.kubernetes.io/exclude: "true"
+spec:
+  hostnames:
+    - geld.${SECRET_DOMAIN}
+  parentRefs:
+    - name: envoy-internal
+      namespace: network
+      sectionName: https
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: geldzaken
+          port: 8080
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: geldzaken-oidc
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: geldzaken
+  oidc:
+    provider:
+      issuer: https://authentik.${SECRET_DOMAIN}/application/o/geldzaken/
+    clientIDRef:
+      name: authentik-geldzaken-oidc
+    clientSecret:
+      name: authentik-geldzaken-oidc
+    scopes:
+      - openid
+      - email
+      - profile
+      - offline_access
+    redirectURL: https://geld.${SECRET_DOMAIN}/oauth2/callback
+    logoutPath: /logout
+    denyRedirect:
+      headers:
+        - name: Sec-Fetch-Mode
+          type: RegularExpression
+          value: "^(cors|no-cors|same-origin|websocket)$"
+    defaultTokenTTL: 12h
+    defaultRefreshTokenTTL: 168h
+    cookieConfig:
+      sameSite: Lax
