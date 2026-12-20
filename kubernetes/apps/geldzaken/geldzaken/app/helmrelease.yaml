@@ -35,6 +35,9 @@ spec:
           reloader.stakater.com/auto: "true"
         pod:
           securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
             runAsUser: 1000
             runAsGroup: 1000
             fsGroup: 1000
@@ -79,6 +82,19 @@ spec:
               tag: 1.0.0@sha256:3df624e4cedfe24fb55b0a45552cb2db5310b5e3bdb5e2b9c591d21a24217892
             env:
               TZ: Europe/Amsterdam
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - "sh"
+                      - "-c"
+                      - "kill -0 1"
+                  periodSeconds: 60
+                  timeoutSeconds: 5
+                  failureThreshold: 3
             securityContext: *hardened
             resources:
               requests:
@@ -90,6 +106,9 @@ spec:
         strategy: Recreate
         pod:
           securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
             runAsUser: 1001
             runAsGroup: 1001
             fsGroup: 1001
@@ -117,11 +136,7 @@ spec:
                   timeoutSeconds: 3
                   failureThreshold: 3
               readiness: *actual-probe
-            securityContext:
-              allowPrivilegeEscalation: false
-              capabilities:
-                drop:
-                  - ALL
+            securityContext: *hardened
             resources:
               requests:
                 cpu: 10m
@@ -189,4 +204,7 @@ spec:
             dashboard:
               - path: /tmp
             sync:
+              - path: /tmp
+          actual:
+            app:
               - path: /tmp
