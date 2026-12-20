@@ -40,7 +40,9 @@ newest_backup() {
     [.items[]
       | select(.status.state == "Completed")
       | {url: .status.url, size: .status.volumeSize, name: .metadata.name,
-         at: (.status.backupCreatedAt | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601)}]
+         at: ((if (.status.backupCreatedAt // "") != "" then .status.backupCreatedAt
+              else (.status.snapshotCreatedAt // .metadata.creationTimestamp) end)
+             | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601)}]
     | sort_by(.at) | last // empty'
 }
 

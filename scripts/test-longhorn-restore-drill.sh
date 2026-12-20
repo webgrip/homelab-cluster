@@ -63,7 +63,10 @@ case "${args[0]} ${args[1]:-}" in
     fi ;;
   "get backups.longhorn.io")
     age=7200; [[ "$DRILL_MUTATION" == "stale-backup" ]] && age=$((3 * 86400))
-    printf '{"items":[{"metadata":{"name":"backup-new"},"status":{"state":"Completed","url":"s3://b@garage/?backup=backup-new&volume=pvc-src","volumeSize":"1073741824","backupCreatedAt":"%s"}},{"metadata":{"name":"backup-err"},"status":{"state":"Error","url":"x","volumeSize":"1","backupCreatedAt":"%s"}}]}' \
+    unsynced=""
+    [[ "$DRILL_MUTATION" == "unsynced-backup" ]] && unsynced="$(printf '{"metadata":{"name":"backup-unsynced","creationTimestamp":"%s"},"status":{"state":"Completed","url":"s3://b@garage/?backup=backup-unsynced&volume=pvc-src","volumeSize":"1073741824","backupCreatedAt":"","snapshotCreatedAt":"%s"}},' \
+      "$(date -u -d "@$(( $(date +%s) - 86400 ))" +%Y-%m-%dT%H:%M:%SZ)" "$(date -u -d "@$(( $(date +%s) - 86400 ))" +%Y-%m-%dT%H:%M:%SZ)")"
+    printf '{"items":['"$unsynced"'{"metadata":{"name":"backup-new"},"status":{"state":"Completed","url":"s3://b@garage/?backup=backup-new&volume=pvc-src","volumeSize":"1073741824","backupCreatedAt":"%s"}},{"metadata":{"name":"backup-err"},"status":{"state":"Error","url":"x","volumeSize":"1","backupCreatedAt":"%s"}}]}' \
       "$(date -u -d "@$(( $(date +%s) - age ))" +%Y-%m-%dT%H:%M:%SZ)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" ;;
   "get pod")
     [[ "$DRILL_MUTATION" == "verifier-fails" ]] && printf Failed || printf Succeeded ;;
@@ -96,6 +99,7 @@ expect_drill() {
 }
 expect_drill good pass
 expect_drill stale-backup fail
+expect_drill unsynced-backup pass
 expect_drill restore-failure fail
 expect_drill faulted fail
 expect_drill never-finishes fail
