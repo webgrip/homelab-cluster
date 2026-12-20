@@ -24,11 +24,11 @@ The dashboard login: `kubectl -n geldzaken exec deploy/geldzaken -c dashboard --
 
 ## Images
 
-`harbor.webgrip.dev/webgrip/geldzaken-dashboard` and `geldzaken-bank` are built and signed by the
-`Release images` workflow of `webgrip/geldzaken` on Forgejo, on a published release or a manual
-run with a version. Kyverno's `image-verify-harbor-enforce` refuses an unsigned image, so an image
-pushed by hand never starts here. `webgrip/geldzaken` is in the `cosign-signer` role's repository
-list in `kubernetes/apps/security/openbao/bootstrap/config.sh`.
+`ghcr.io/webgrip/geldzaken-dashboard` and `geldzaken-bank` are built by the `Release images`
+GitHub Actions workflow of `webgrip/geldzaken`, on a published release or a manual run with a
+version, and signed keyless with cosign through GitHub's OIDC token. The cluster pulls them through
+the Harbor GHCR proxy, `harbor.<domain>/ghcr/webgrip/geldzaken-*`, pinned by tag and digest.
+Kyverno's `image-verify-geldzaken-audit` checks the signature against that workflow's identity.
 
 ## First start
 
