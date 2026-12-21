@@ -1,0 +1,89 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: geldzaken
+  labels:
+    app.kubernetes.io/name: geldzaken
+spec:
+  groups:
+    - name: geldzaken.rules
+      rules:
+        - alert: GeldzakenExportStale
+          expr: |
+            (time() - max by (source, account) (geldzaken_source_newest_booking_timestamp_seconds{source=~"P|K"})) > 8 * 86400
+            or
+            (time() - max by (source, account) (geldzaken_source_newest_booking_timestamp_seconds{source=~"W|Y"})) > 35 * 86400
+          for: 1h
+          labels:
+            severity: warning
+            owner: platform
+            service: geldzaken
+          annotations:
+            summary: "Time to upload a new {{ $labels.account }} export (geldzaken/{{ $labels.source }})"
+            description: |
+              What's happening:
+              - The newest booking Geldzaken holds for {{ $labels.account }} is older than its limit: 8 days for ING Privé and the credit card, 35 days for ING WebGrip and PayPal Privé.
+
+              Impact/risk:
+              - The dashboard's budget, new bookings and checks lag behind the bank by that much.
+
+              Likely causes:
+              - No export has been uploaded since; the normal case, this alert is the reminder.
+              - An upload failed; its message on the Koppelingen page names the step.
+
+              First actions:
+              - Download the export (Mijn ING CSV, creditcard CSV or PayPal activity CSV) and upload it under Koppelingen, Exports inlezen.
+              - kubectl -n geldzaken logs deploy/geldzaken -c sync --tail 20
+            runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/geldzaken/#exports"
+        - alert: GeldzakenSyncFailing
+          expr: |
+            max(geldzaken_feed_failed) == 1
+          for: 1h
+          labels:
+            severity: warning
+            owner: platform
+            service: geldzaken
+          annotations:
+            summary: "Geldzaken shows a stale state after a failed sync round (geldzaken)"
+            description: |
+              What's happening:
+              - The last sync round between Actual and the dashboard failed, so the dashboard shows the previous state.
+
+              Impact/risk:
+              - New uploads reach Actual but not the dashboard until a round succeeds.
+
+              Likely causes:
+              - Actual is down or restarting (pod geldzaken-actual).
+              - The API key or Sync ID in secret/geldzaken/actual no longer matches the budget.
+
+              First actions:
+              - kubectl -n geldzaken get pods
+              - kubectl -n geldzaken logs deploy/geldzaken -c sync --tail 20
+            runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/geldzaken/#checks"
+        - alert: GeldzakenMetricsMissing
+          expr: |
+            absent(geldzaken_feed_present)
+          for: 30m
+          labels:
+            severity: warning
+            owner: platform
+            service: geldzaken
+          annotations:
+            summary: "Geldzaken freshness metrics are not scraped (geldzaken)"
+            description: |
+              What's happening:
+              - No geldzaken_feed_present series for 30 minutes, so GeldzakenExportStale cannot fire.
+
+              Impact/risk:
+              - The reminder to upload new exports is silent.
+
+              Likely causes:
+              - The geldzaken pod is not running or the dashboard container lost METRICS_PORT.
+              - The VMServiceScrape or the geldzaken-allow-metrics NetworkPolicy no longer matches.
+
+              First actions:
+              - kubectl -n geldzaken get pods,vmservicescrape
+              - kubectl -n geldzaken exec deploy/geldzaken -c dashboard -- node -e "fetch('http://127.0.0.1:9464/metrics').then(r=>r.text()).then(console.log)"
+            runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/geldzaken/#checks"

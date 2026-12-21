@@ -47,12 +47,16 @@ spec:
           dashboard:
             image:
               repository: harbor.webgrip.dev/ghcr/webgrip/geldzaken-dashboard
-              tag: 1.3.0@sha256:38e7673c2601609b23365fb0809f778528bd9a4c508b8d8fac56cd36dac4d5c7
+              tag: 1.4.0@sha256:ac96a1c701172ccfe11ebfe598337e99a111a060d0f43137ad2f77dde10ae4ff
             env:
               TZ: Europe/Amsterdam
+              METRICS_PORT: "9464"
+              GELDZAKEN_INBOX: /app/postbus
             ports:
               - name: http
                 containerPort: 8080
+              - name: metrics
+                containerPort: 9464
             probes:
               liveness: &dashboard-probe
                 enabled: true
@@ -80,9 +84,10 @@ spec:
           sync:
             image:
               repository: harbor.webgrip.dev/ghcr/webgrip/geldzaken-bank
-              tag: 1.3.0@sha256:02a23c24225cd1daedfa7bca4797e9a10a5ea98cf5cb6697fd3634f7e68625bb
+              tag: 1.4.0@sha256:2cd59bcf2559c7a235c9fad115501a92241ee4d414e299a9faf557a852d22804
             env:
               TZ: Europe/Amsterdam
+              GELDZAKEN_INBOX: /app/postbus
             probes:
               liveness:
                 enabled: true
@@ -150,6 +155,8 @@ spec:
         ports:
           http:
             port: 8080
+          metrics:
+            port: 9464
       actual:
         controller: actual
         forceRename: actual
@@ -209,3 +216,12 @@ spec:
           actual:
             app:
               - path: /tmp
+      postbus:
+        type: emptyDir
+        sizeLimit: 256Mi
+        advancedMounts:
+          geldzaken:
+            dashboard:
+              - path: /app/postbus
+            sync:
+              - path: /app/postbus

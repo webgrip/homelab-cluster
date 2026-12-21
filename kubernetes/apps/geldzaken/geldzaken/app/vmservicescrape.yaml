@@ -1,0 +1,21 @@
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
+metadata:
+  name: geldzaken
+  labels:
+    app.kubernetes.io/name: geldzaken
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/service: geldzaken
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 60s
+      scrapeTimeout: 10s
+      metricRelabelConfigs:
+        - action: keep
+          sourceLabels:
+            - __name__
+          regex: "geldzaken_.*"
