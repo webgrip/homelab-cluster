@@ -14,7 +14,7 @@ spec:
           expr: |
             (time() - max by (source, account) (geldzaken_source_newest_booking_timestamp_seconds{source=~"P|K"})) > 8 * 86400
             or
-            (time() - max by (source, account) (geldzaken_source_newest_booking_timestamp_seconds{source=~"W|Y"})) > 35 * 86400
+            (time() - max by (source, account) (geldzaken_source_newest_booking_timestamp_seconds{source=~"W|Y|S"})) > 35 * 86400
           for: 1h
           labels:
             severity: warning
@@ -24,7 +24,7 @@ spec:
             summary: "Time to upload a new {{ $labels.account }} export (geldzaken/{{ $labels.source }})"
             description: |
               What's happening:
-              - The newest booking Geldzaken holds for {{ $labels.account }} is older than its limit: 8 days for ING Privé and the credit card, 35 days for ING WebGrip and PayPal Privé.
+              - The newest booking Geldzaken holds for {{ $labels.account }} is older than its limit: 8 days for ING Privé and the credit card, 35 days for ING WebGrip, PayPal Privé and SNS Privé.
 
               Impact/risk:
               - The dashboard's budget, new bookings and checks lag behind the bank by that much.
@@ -34,7 +34,7 @@ spec:
               - An upload failed; its message on the Koppelingen page names the step.
 
               First actions:
-              - Download the export (Mijn ING CSV, creditcard CSV or PayPal activity CSV) and upload it under Koppelingen, Exports inlezen.
+              - Download the export (Mijn ING CSV, creditcard CSV, PayPal activity CSV or SNS CAMT.053) and upload it under Koppelingen, Exports inlezen.
               - kubectl -n geldzaken logs deploy/geldzaken -c sync --tail 20
             runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/geldzaken/#exports"
         - alert: GeldzakenSyncFailing
