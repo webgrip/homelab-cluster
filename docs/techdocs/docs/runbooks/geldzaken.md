@@ -72,6 +72,10 @@ kubectl -n geldzaken exec -i deploy/geldzaken -c sync -- node src/importeer.mjs 
 
 `GeldzakenExportStale` is the reminder: it fires when the newest booking of ING Privé or the credit card is older than 8 days, or of ING WebGrip, PayPal Privé or SNS Privé older than 35 days. The dashboard serves `geldzaken_source_newest_booking_timestamp_seconds` on port 9464, scraped by the `geldzaken` VMServiceScrape; it carries dates only, never amounts.
 
+## MCP
+
+`src/mcp.mjs` in the dashboard image is a read-only MCP server over the bookings and contracts. Claude Code starts it with `kubectl -n geldzaken exec -i deploy/geldzaken -c dashboard -- node src/mcp.mjs`, so the right to exec into the Pod is the login. It opens no port and holds no Actual credentials.
+
 ## Checks
 
 - `kubectl -n geldzaken exec deploy/geldzaken -c dashboard -- node src/controle.mjs --bank`:
