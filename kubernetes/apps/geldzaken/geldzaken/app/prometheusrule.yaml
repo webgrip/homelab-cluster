@@ -87,3 +87,30 @@ spec:
               - kubectl -n geldzaken get pods,vmservicescrape
               - kubectl -n geldzaken exec deploy/geldzaken -c dashboard -- node -e "fetch('http://127.0.0.1:9464/metrics').then(r=>r.text()).then(console.log)"
             runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/geldzaken/#checks"
+        - alert: GeldzakenGateOpen
+          expr: |
+            probe_http_status_code{endpoint="geldzaken"} == 200
+            or
+            probe_http_status_code{endpoint="geldzaken"} == 401
+          for: 5m
+          labels:
+            severity: critical
+            owner: platform
+            service: geldzaken
+          annotations:
+            summary: "The public Geldzaken dashboard answers without Authentik (geldzaken)"
+            description: |
+              What's happening:
+              - A request without a session on envoy-external reached the dashboard itself (200, or 401 from its own login) instead of a redirect to Authentik.
+
+              Impact/risk:
+              - Only the dashboard's own password stands between the internet and the owner's bank records.
+
+              Likely causes:
+              - The SecurityPolicy geldzaken-oidc is gone or no longer targets the HTTPRoute geldzaken.
+              - A second HTTPRoute serves the same hostname without the policy.
+
+              First actions:
+              - Take it off the internet: point the geldzaken HTTPRoute back at envoy-internal and merge.
+              - kubectl -n geldzaken get httproute,securitypolicy
+            runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/geldzaken/#access"

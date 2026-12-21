@@ -38,9 +38,10 @@ so a rostered person's leftover local password opens nothing; the Google door is
   a password and an authenticator. Only `akadmin` has those, and its password is in the vault
   at `secret/authentik/app`. Use it when Google or the access plane is broken.
 
-MFA is Google's, enforced in the Workspace admin console. Two applications add a step of their own:
-`unfold-headscale`, the Unfold tailnet's browser login, and `unfold-kubernetes`, the Unfold
-Kubernetes API login (kubelogin, Headlamp). Both set `passkey_required` in `applications.tf`, which
+MFA is Google's, enforced in the Workspace admin console. Some applications add a step of their own,
+among them `unfold-headscale`, the Unfold tailnet's browser login, `unfold-kubernetes`, the Unfold
+Kubernetes API login (kubelogin, Headlamp), and `geldzaken`, the public personal budget dashboard.
+They set `passkey_required` in `applications.tf`, which
 gives them the authorization flow `webgrip-passkey-authorization` (`tofu/broker/passkey.tf`). That
 flow accepts only a WebAuthn passkey or security key with user verification, every time it runs,
 and refuses a person who has none. People enroll one under

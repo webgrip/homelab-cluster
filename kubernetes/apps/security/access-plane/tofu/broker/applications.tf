@@ -364,8 +364,9 @@ locals {
         { matching_mode = "strict", url = "https://geld.${var.SECRET_DOMAIN}/oauth2/callback" },
         { matching_mode = "strict", url = "https://actual.${var.SECRET_DOMAIN}/oauth2/callback" },
       ]
-      extra_scopes = []
-      adopt        = false
+      extra_scopes     = []
+      passkey_required = true
+      adopt            = false
     }
     cluster-dashboards = {
       provider_name = "cluster-dashboards-oidc"
