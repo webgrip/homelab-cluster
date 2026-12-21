@@ -14,16 +14,17 @@ volume: `sync` writes the bank state, the dashboard reads it. Every volume excep
 
 ## Access
 
-`geld.<domain>`, the dashboard, is public: its route sits on `envoy-external`, behind the Cloudflare
-tunnel ([ADR-0094](../adr/adr-0094-geldzaken-is-public-behind-authentik-and-a-passkey.md)).
-`actual.<domain>` stays on `envoy-internal`, LAN only. Both sit behind the gateway's OIDC
-`SecurityPolicy` with the Authentik client `geldzaken`. Authentik issues that client a token only to
+`geld.<domain>`, the dashboard, and `actual.<domain>` are public: their routes sit on
+`envoy-external`, behind the Cloudflare tunnel
+([ADR-0094](../adr/adr-0094-geldzaken-is-public-behind-authentik-and-a-passkey.md)). Both sit
+behind the gateway's OIDC `SecurityPolicy` with the Authentik client `geldzaken`. Authentik issues that client a token only to
 the group of the `personal-finance` capability, granted to its owner by name, and only after a passkey
 (`passkey_required`). Someone without one is refused; they enroll it in Authentik under **Settings →
 MFA Devices → Passkey or security key**. The dashboard and Actual keep their own logins behind that.
 
-`blackbox-geldzaken` fails when the public dashboard answers anything but a redirect to Authentik.
-`GeldzakenGateOpen` pages when the dashboard itself answers, so when the Authentik gate is gone.
+`blackbox-geldzaken` and `blackbox-actual` fail when either hostname answers anything but a redirect
+to Authentik. `GeldzakenGateOpen` pages when the application itself answers, so when the Authentik
+gate is gone.
 
 The dashboard login: `kubectl -n geldzaken exec deploy/geldzaken -c dashboard -- node src/login.mjs`.
 

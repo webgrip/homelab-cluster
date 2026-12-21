@@ -4,12 +4,12 @@ kind: HTTPRoute
 metadata:
   name: geldzaken-actual
   annotations:
-    external-dns.alpha.kubernetes.io/exclude: "true"
+    monitoring.webgrip.io/synthetic-check: blackbox-actual
 spec:
   hostnames:
     - actual.${SECRET_DOMAIN}
   parentRefs:
-    - name: envoy-internal
+    - name: envoy-external
       namespace: network
       sectionName: https
   rules:
