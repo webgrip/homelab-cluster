@@ -3,10 +3,11 @@ status: proposed
 date: 2026-12-21
 ---
 
-# Geldzaken's dashboard is public behind Authentik and a passkey, Actual stays on the LAN
+# Geldzaken's dashboard and Actual are public behind Authentik and a passkey
 
 Technical Story: owner request (2026-12-21), to open `geld.${SECRET_DOMAIN}` from the internet.
-Narrows [ADR-0021](adr-0021-lan-only-exposure.md) for one hostname.
+Extended the same day to `actual.${SECRET_DOMAIN}`, also on the owner's request. Narrows
+[ADR-0021](adr-0021-lan-only-exposure.md) for these two hostnames.
 
 ## Context and Problem Statement
 
@@ -14,6 +15,10 @@ The dashboard shows the owner's bank bookings and takes their bank exports as up
 the LAN only, so reading it or uploading an export from a phone needed the VPN. Authentik's sign-in
 is already public ([ADR-0092](adr-0092-authentik-sign-in-is-public-through-the-tunnel.md)), so the
 login works from anywhere. What has to stand between the internet and this data?
+
+Actual holds the bookings and the bank links. Each link needs the owner's consent again within 90
+days, and the bank then returns the owner's browser to `actual.${SECRET_DOMAIN}`, so on the LAN only
+that renewal works at home alone.
 
 ## Decision Drivers
 
@@ -23,44 +28,54 @@ login works from anywhere. What has to stand between the internet and this data?
 
 ## Considered Options
 
-* **Publish the dashboard only, with a passkey on every Authentik authorization**
-* Publish it with the Authentik login as it is
-* Keep it on the LAN and use the WireGuard VPN
+* **Publish the dashboard and Actual, with a passkey on every Authentik authorization**
+* Publish the dashboard only, with that passkey, and keep Actual on the LAN
+* Publish them with the Authentik login as it is
+* Keep them on the LAN and use the WireGuard VPN
 
 ## Decision Outcome
 
-Chosen option: **publish the dashboard only, with a passkey on every Authentik authorization**. The
-`geldzaken` HTTPRoute moves to `envoy-external`, `geldzaken` joins the namespaces that may attach
-there, and the Authentik client gets `passkey_required`. Actual keeps its route on `envoy-internal`.
+Chosen option: **publish the dashboard and Actual, with a passkey on every Authentik
+authorization**. The `geldzaken` and `geldzaken-actual` HTTPRoutes sit on `envoy-external`,
+`geldzaken` is among the namespaces that may attach there, and the Authentik client both routes share
+has `passkey_required`.
 
 Three gates stand in a row: the gateway's OIDC policy, which only the `personal-finance` capability
-passes; a passkey with user verification; and the dashboard's own generated password.
+passes; a passkey with user verification; and the application's own password, generated for the
+dashboard and set by the owner in Actual.
 
 ### Consequences
 
-* Good, because the dashboard and its uploads work from anywhere.
+* Good, because the dashboard, its uploads and renewing a bank consent work from anywhere.
 * Good, because a stolen Google session alone does not open it.
 * Bad, because the Cloudflare tunnel ends TLS at Cloudflare, which can technically read every page
-  and every uploaded export. The VPN option does not have this.
+  and every uploaded export. For Actual that includes the Enable Banking key while the owner uploads
+  it. The VPN option does not have this.
 * Bad, because a flaw in Envoy's OIDC filter or in Authentik now matters for this data from the
-  internet. The dashboard's password is the gate that depends on neither.
-* Neutral, because Actual shares the client, so its login on the LAN asks for the passkey too.
+  internet. Each application's own password is the gate that depends on neither.
+* Bad, because Actual can also change the bookings and holds the read-only bank links, so more is at
+  stake than with the dashboard alone.
 
 ### Confirmation
 
-* `blackbox-geldzaken` asks `envoy-external` for the dashboard without a session and fails unless the
-  answer is a redirect to Authentik; `GeldzakenGateOpen` pages when the dashboard itself answers.
+* `blackbox-geldzaken` and `blackbox-actual` ask `envoy-external` for each hostname without a session
+  and fail unless the answer is a redirect to Authentik; `GeldzakenGateOpen` pages when the
+  application itself answers.
 * `tofu/broker/tests/passkey.tftest.hcl` fails when the client loses the passkey flow.
-* From outside the LAN, `https://actual.${SECRET_DOMAIN}` does not resolve.
 
 ## Pros and Cons of the Options
 
-### Publish it with the Authentik login as it is
+### Publish the dashboard only, and keep Actual on the LAN
+
+* Good, because the bank links and the booking store do not face the internet.
+* Bad, because renewing a bank consent and correcting a booking then work at home only.
+
+### Publish them with the Authentik login as it is
 
 * Good, because nothing extra is asked at sign-in.
-* Bad, because the Google session is then the only personal factor before the dashboard password.
+* Bad, because the Google session is then the only personal factor before the application's password.
 
-### Keep it on the LAN and use the WireGuard VPN
+### Keep them on the LAN and use the WireGuard VPN
 
 * Good, because no third party can read the traffic and nothing faces the internet.
 * Bad, because every visit and upload away from home needs the VPN first.

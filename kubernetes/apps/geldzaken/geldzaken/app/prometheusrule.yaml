@@ -89,28 +89,28 @@ spec:
             runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/geldzaken/#checks"
         - alert: GeldzakenGateOpen
           expr: |
-            probe_http_status_code{endpoint="geldzaken"} == 200
+            probe_http_status_code{endpoint=~"geldzaken|actual"} == 200
             or
-            probe_http_status_code{endpoint="geldzaken"} == 401
+            probe_http_status_code{endpoint=~"geldzaken|actual"} == 401
           for: 5m
           labels:
             severity: critical
             owner: platform
             service: geldzaken
           annotations:
-            summary: "The public Geldzaken dashboard answers without Authentik (geldzaken)"
+            summary: "{{ $labels.endpoint }} answers the internet without Authentik (geldzaken)"
             description: |
               What's happening:
-              - A request without a session on envoy-external reached the dashboard itself (200, or 401 from its own login) instead of a redirect to Authentik.
+              - A request without a session on envoy-external reached {{ $labels.endpoint }} itself (200, or 401 from its own login) instead of a redirect to Authentik.
 
               Impact/risk:
-              - Only the dashboard's own password stands between the internet and the owner's bank records.
+              - Only the application's own password stands between the internet and the owner's bank records.
 
               Likely causes:
-              - The SecurityPolicy geldzaken-oidc is gone or no longer targets the HTTPRoute geldzaken.
+              - The SecurityPolicy is gone or no longer targets its HTTPRoute: geldzaken-oidc for the dashboard, geldzaken-actual-oidc for Actual.
               - A second HTTPRoute serves the same hostname without the policy.
 
               First actions:
-              - Take it off the internet: point the geldzaken HTTPRoute back at envoy-internal and merge.
+              - Take it off the internet: point the HTTPRoute (geldzaken or geldzaken-actual) back at envoy-internal and merge.
               - kubectl -n geldzaken get httproute,securitypolicy
             runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/geldzaken/#access"

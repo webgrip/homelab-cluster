@@ -120,7 +120,7 @@ How change reaches the cluster — the forge, the Flux source, and the escape ha
 | [0082](adr-0082-a-failed-change-is-a-flux-reported-failure-or-a-declared-revert.md) | A failed change is a Flux-reported failure or a declared revert, counted per deployment | accepted | 2026-10-25 |
 | [0085](adr-0085-github-push-mirrors-are-tracked-in-the-model-and-reconciled-for-drift-and-releases.md) | GitHub push mirrors are tracked in the model, watched for drift, and get their releases copied | accepted | 2026-11-17 |
 | [0091](adr-0091-github-push-mirrors-push-with-a-deploy-key-the-reconciler-registers.md) | GitHub push mirrors push over SSH with a deploy key the reconciler registers | proposed | 2026-11-17 |
-| [0094](adr-0094-geldzaken-is-public-behind-authentik-and-a-passkey.md) | Geldzaken's dashboard is public behind Authentik and a passkey, Actual stays on the LAN | proposed | 2026-12-21 |
+| [0094](adr-0094-geldzaken-is-public-behind-authentik-and-a-passkey.md) | Geldzaken's dashboard and Actual are public behind Authentik and a passkey | proposed | 2026-12-21 |
 
 ### 5. Secrets
 

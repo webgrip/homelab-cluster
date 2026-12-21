@@ -40,8 +40,8 @@ so a rostered person's leftover local password opens nothing; the Google door is
 
 MFA is Google's, enforced in the Workspace admin console. Some applications add a step of their own,
 among them `unfold-headscale`, the Unfold tailnet's browser login, `unfold-kubernetes`, the Unfold
-Kubernetes API login (kubelogin, Headlamp), and `geldzaken`, the public personal budget dashboard.
-They set `passkey_required` in `applications.tf`, which
+Kubernetes API login (kubelogin, Headlamp), and `geldzaken`, the public personal budget dashboard and
+its Actual server. They set `passkey_required` in `applications.tf`, which
 gives them the authorization flow `webgrip-passkey-authorization` (`tofu/broker/passkey.tf`). That
 flow accepts only a WebAuthn passkey or security key with user verification, every time it runs,
 and refuses a person who has none. People enroll one under
