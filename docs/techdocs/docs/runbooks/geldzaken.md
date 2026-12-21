@@ -5,7 +5,7 @@ the `geldzaken` namespace as two Deployments from one app-template HelmRelease:
 
 | Deployment | Containers | Volumes |
 | --- | --- | --- |
-| `geldzaken` | `dashboard` (port 8080) and `sync`, the Actual bank-sync loop | `geldzaken-scherm`, `geldzaken-standen`, `geldzaken-cache`, the optional Secret `geldzaken-actual` |
+| `geldzaken` | `dashboard` (port 8080, metrics on 9464) and `sync`, the Actual bank-sync loop and upload inbox | `geldzaken-scherm`, `geldzaken-standen`, `geldzaken-cache`, the optional Secret `geldzaken-actual` |
 | `geldzaken-actual` | Actual Budget server (port 5006), Service `actual` | `geldzaken-actual` |
 
 `dashboard` and `sync` share one Pod because both mount `geldzaken-standen`, a ReadWriteOnce
@@ -56,6 +56,16 @@ Kyverno's `image-verify-geldzaken-audit` checks the signature against that workf
     ExternalSecret `geldzaken-actual` renders `actual.json`, Reloader restarts the Pod, and `sync`
     starts its twelve-hourly run. Until the Secret exists, `sync` waits and logs
     `Wacht op de lokale configuratie.`
+
+## Exports
+
+Bank data arrives as exports the owner uploads; no bank link exists. In the dashboard, **Koppelingen → Exports inlezen** takes Mijn ING CSV, ING creditcard CSV, PayPal activity CSV and CAMT.053 files. The dashboard writes each file to the `postbus` emptyDir; `src/postbus.mjs` in the `sync` container imports it into the matching Actual account, deletes it and rebuilds the dashboard state. The page shows the outcome per file. An ING account must be imported once by name first, so its IBAN is bound:
+
+```sh
+kubectl -n geldzaken exec -i deploy/geldzaken -c sync -- node src/importeer.mjs "ING Privé" < export.csv
+```
+
+`GeldzakenExportStale` is the reminder: it fires when the newest booking of ING Privé or the credit card is older than 8 days, or of ING WebGrip or PayPal Privé older than 35 days. The dashboard serves `geldzaken_source_newest_booking_timestamp_seconds` on port 9464, scraped by the `geldzaken` VMServiceScrape; it carries dates only, never amounts.
 
 ## Checks
 
