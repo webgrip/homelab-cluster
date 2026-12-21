@@ -65,13 +65,17 @@ Kyverno's `image-verify-geldzaken-audit` checks the signature against that workf
 
 ## Exports
 
-Bank data arrives as exports the owner uploads; no bank link exists. In the dashboard, **Koppelingen → Exports inlezen** takes Mijn ING CSV, ING creditcard CSV, PayPal activity CSV and CAMT.053 files. The dashboard writes each file to the `postbus` emptyDir; `src/postbus.mjs` in the `sync` container imports it into the matching Actual account, deletes it and rebuilds the dashboard state. The page shows the outcome per file. The first SNS export binds itself to `SNS Privé`, which the importer creates in Actual. An ING account must be imported once by name first, so its IBAN is bound:
+ING Privé, ING WebGrip, PayPal Privé and SNS Privé are linked in Actual through Enable Banking, and `sync` fetches them every twelve hours. The ING credit card has no link: its bookings arrive only as an export the owner uploads. The upload also works for the linked accounts, for a gap or an expired consent. In the dashboard, **Koppelingen → Exports inlezen** takes Mijn ING CSV, ING creditcard CSV, PayPal activity CSV and CAMT.053 files. The dashboard writes each file to the `postbus` emptyDir; `src/postbus.mjs` in the `sync` container imports it into the matching Actual account, deletes it and rebuilds the dashboard state. The page shows the outcome per file. The first SNS export binds itself to `SNS Privé`, which the importer creates in Actual. An ING account must be imported once by name first, so its IBAN is bound:
 
 ```sh
 kubectl -n geldzaken exec -i deploy/geldzaken -c sync -- node src/importeer.mjs "ING Privé" < export.csv
 ```
 
 `GeldzakenExportStale` is the reminder: it fires when the newest booking of ING Privé or the credit card is older than 8 days, or of ING WebGrip, PayPal Privé or SNS Privé older than 35 days. The dashboard serves `geldzaken_source_newest_booking_timestamp_seconds` on port 9464, scraped by the `geldzaken` VMServiceScrape; it carries dates only, never amounts.
+
+## Tasks
+
+The **Te doen** tab lists the owner's own tasks. The owner loads them there as a `geldzaken-taken-v1` JSON file; they are stored with the dashboard settings on `geldzaken-scherm`, never in Git or OpenBao. Loading a newer file keeps the steps already ticked.
 
 ## MCP
 
