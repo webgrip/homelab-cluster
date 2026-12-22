@@ -40,9 +40,10 @@ authorization**. The `geldzaken` and `geldzaken-actual` HTTPRoutes sit on `envoy
 `geldzaken` is among the namespaces that may attach there, and the Authentik client both routes share
 has `passkey_required`.
 
-Three gates stand in a row: the gateway's OIDC policy, which only the `personal-finance` capability
-passes; a passkey with user verification; and the application's own password, generated for the
-dashboard and set by the owner in Actual.
+Two gates stand in a row for both: the gateway's OIDC policy, which only the `personal-finance`
+capability passes, and a passkey with user verification. Actual adds its own password, set by the
+owner. The dashboard had a generated password too; the owner had it removed on 2026-12-22, because
+typing it after the passkey was a nuisance (`GELDZAKEN_LOGIN: extern`).
 
 ### Consequences
 
@@ -52,7 +53,8 @@ dashboard and set by the owner in Actual.
   and every uploaded export. For Actual that includes the Enable Banking key while the owner uploads
   it. The VPN option does not have this.
 * Bad, because a flaw in Envoy's OIDC filter or in Authentik now matters for this data from the
-  internet. Each application's own password is the gate that depends on neither.
+  internet. Actual's own password is a gate that depends on neither. The dashboard has none, so
+  such a flaw opens it.
 * Bad, because Actual can also change the bookings and holds the read-only bank links, so more is at
   stake than with the dashboard alone.
 
