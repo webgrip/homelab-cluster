@@ -66,6 +66,33 @@ spec:
               First actions:
               - Follow docs/techdocs/docs/runbooks/github-app-unfold-hq.md, section "Owner steps".
               - kubectl -n github-secrets-bridge create job --from=cronjob/github-secrets-bridge github-secrets-bridge-manual
+        - alert: GitHubAppRyangr0Pending
+          expr: |
+            max by (owner, repository, secret) (
+              last_over_time(github_secrets_bridge_app_credentials_present{owner="ryangr0"}[2h])
+            ) == 0
+          for: 0m
+          labels:
+            severity: info
+            owner: platform
+            service: github-config
+          annotations:
+            summary: "The ryangr0 GitHub App is not set up yet, so no Actions secret is bridged to ryangr0/dusk-vesper (github-secrets-bridge/github-secrets-bridge)"
+            description: |
+              What's happening:
+              - The bridge found no App credentials at OpenBao secret/github/ryangr0-app and exited cleanly without touching GitHub.
+              - Info only, routed to no receiver: this is the expected state until the owner does the one UI step.
+
+              Impact/risk:
+              - CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and SITE_PASSWORD are not published on ryangr0/dusk-vesper, so its deploy workflow puts nothing on Cloudflare.
+
+              Likely causes:
+              - The ryangr0-gitops GitHub App has not been created and installed yet.
+              - The App exists but its id, installation id and key were not stored with bao kv put.
+
+              First actions:
+              - Follow docs/techdocs/docs/runbooks/github-app-ryangr0.md, section "Owner steps".
+              - kubectl -n github-secrets-bridge create job --from=cronjob/github-secrets-bridge github-secrets-bridge-manual
         - alert: GitHubSecretsBridgeSourcePending
           expr: |
             max by (owner, repository, secret) (

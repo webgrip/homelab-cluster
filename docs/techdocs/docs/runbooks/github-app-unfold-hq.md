@@ -153,6 +153,7 @@ does not stop the others, and the run exits 1 once all have been tried.
 | `unfold-hq/unfold` | `CLOUDFLARE_API_TOKEN` | `cloudflare/deploy` `CLOUDFLARE_API_TOKEN` | `unfold-hq-gitops` |
 | `unfold-hq/unfold` | `CLOUDFLARE_ACCOUNT_ID` | `cloudflare/deploy` `CLOUDFLARE_ACCOUNT_ID` | `unfold-hq-gitops` |
 | `unfold-hq/unfold` | `CLOUDFLARE_DNS_READ_TOKEN` | `cloudflare/dns/unfoldhq-dev-ro` `token` | `unfold-hq-gitops` |
+| `ryangr0/dusk-vesper` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SITE_PASSWORD` | [its runbook](github-app-ryangr0.md) | `ryangr0-gitops` |
 
 The Cloudflare deploy token is the one the Forgejo org secrets use today. The token roller
 replaces it every month, so a hand-set GitHub secret would go stale; the bridge sees the new
