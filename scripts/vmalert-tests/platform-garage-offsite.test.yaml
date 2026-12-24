@@ -33,3 +33,76 @@ tests:
         groupname: platform.garage-offsite
         alertname: GarageOffsiteDiskFullIn14Days
         exp_alerts: []
+
+  - name: a disk with 1 GB free is exhausted
+    interval: 1m
+    input_series:
+      - series: 'garage_local_disk_avail{job="garage-offsite", garage_node="garage-fsn1", volume="data"}'
+        values: "1000000000x200"
+    alert_rule_test:
+      - eval_time: 3h
+        groupname: platform.garage-offsite
+        alertname: GarageOffsiteDiskExhausted
+        exp_alerts:
+          - exp_labels:
+              job: garage-offsite
+              severity: critical
+              owner: platform
+              service: garage
+            exp_annotations:
+              summary: "Off-site Garage disk is full, backups made now can be empty (garage-offsite)"
+
+  - name: a disk with 5 GB free is not exhausted
+    interval: 1m
+    input_series:
+      - series: 'garage_local_disk_avail{job="garage-offsite", garage_node="garage-fsn1", volume="data"}'
+        values: "5000000000x200"
+    alert_rule_test:
+      - eval_time: 3h
+        groupname: platform.garage-offsite
+        alertname: GarageOffsiteDiskExhausted
+        exp_alerts: []
+
+  - name: five refused uploads a minute raise the upload alert
+    interval: 1m
+    input_series:
+      - series: 'api_s3_error_counter{job="garage-offsite", api_endpoint="PutObject", status_code="503"}'
+        values: "0+5x200"
+    alert_rule_test:
+      - eval_time: 3h
+        groupname: platform.garage-offsite
+        alertname: GarageOffsiteUploadsRejected
+        exp_alerts:
+          - exp_labels:
+              job: garage-offsite
+              severity: critical
+              owner: platform
+              service: garage
+            exp_annotations:
+              summary: "Off-site Garage is refusing backup uploads (garage-offsite)"
+
+  - name: missing objects and refused deletes do not raise the upload alert
+    interval: 1m
+    input_series:
+      - series: 'api_s3_error_counter{job="garage-offsite", api_endpoint="HeadObject", status_code="404"}'
+        values: "0+50x200"
+      - series: 'api_s3_error_counter{job="garage-offsite", api_endpoint="DeleteObject", status_code="503"}'
+        values: "0+50x200"
+      - series: 'api_s3_error_counter{job="garage-offsite", api_endpoint="PutObject", status_code="403"}'
+        values: "0+50x200"
+    alert_rule_test:
+      - eval_time: 3h
+        groupname: platform.garage-offsite
+        alertname: GarageOffsiteUploadsRejected
+        exp_alerts: []
+
+  - name: one failed upload a minute does not raise the upload alert
+    interval: 1m
+    input_series:
+      - series: 'api_s3_error_counter{job="garage-offsite", api_endpoint="PutObject", status_code="503"}'
+        values: "0+1x200"
+    alert_rule_test:
+      - eval_time: 3h
+        groupname: platform.garage-offsite
+        alertname: GarageOffsiteUploadsRejected
+        exp_alerts: []

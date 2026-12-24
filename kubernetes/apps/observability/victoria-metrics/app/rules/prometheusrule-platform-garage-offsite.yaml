@@ -96,6 +96,63 @@ spec:
               - Apply the emergency relief steps of the off-site Garage runbook now
               - Put a max-objects quota on the growing bucket to stop the inflow
             runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/garage-offsite/#emergency-relief"
+        - alert: GarageOffsiteDiskExhausted
+          expr: |
+            min by (job) (
+              garage_local_disk_avail{job="garage-offsite"}
+            ) < 2e9
+          for: 2m
+          labels:
+            severity: critical
+            owner: platform
+            service: garage
+          annotations:
+            summary: "Off-site Garage disk is full, backups made now can be empty (garage-offsite)"
+            description: |
+              What's happening:
+              - The tightest Garage volume on garage-fsn1 has {{ $value | humanize1024 }}B free.
+
+              Impact/risk:
+              - Garage before v2.3.0 loses the write error on a full disk: it stores an empty block and
+                answers success. CNPG, Longhorn and OpenBao then report a completed backup that cannot
+                be restored.
+              - A block that is stored empty is not replaced by a later upload of the same data.
+
+              Likely causes:
+              - GarageOffsiteDiskLow and GarageOffsiteDiskCritical were not acted on
+
+              First actions:
+              - Stop Caddy on garage-fsn1, so that clients get an error instead of a false success
+              - Follow the empty-blocks section of the off-site Garage runbook
+            runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/garage-offsite/#empty-blocks-after-a-full-disk"
+        - alert: GarageOffsiteUploadsRejected
+          expr: |
+            sum by (job) (
+              increase(api_s3_error_counter{job="garage-offsite", status_code=~"5..", api_endpoint=~"PutObject|CreateMultipartUpload|UploadPart|CompleteMultipartUpload"}[15m])
+            ) > 20
+          for: 5m
+          labels:
+            severity: critical
+            owner: platform
+            service: garage
+          annotations:
+            summary: "Off-site Garage is refusing backup uploads (garage-offsite)"
+            description: |
+              What's happening:
+              - Garage on garage-fsn1 answered {{ $value | humanize }} uploads with a server error in 15m.
+
+              Impact/risk:
+              - WAL piles up on the databases' own volumes until Postgres stops, and Longhorn and
+                OpenBao backups fail.
+
+              Likely causes:
+              - The disk is full (GarageOffsiteDiskExhausted fires too)
+              - The metadata database reports errors
+
+              First actions:
+              - ssh root@116.202.53.185 'df -h /; journalctl -u garage -n 100 --no-pager'
+              - Check CNPGWALArchivingFailed for the databases that are filling up
+            runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/garage-offsite/#empty-blocks-after-a-full-disk"
         - alert: GarageOffsiteDiskFillingUp
           expr: |
             min by (job) (
