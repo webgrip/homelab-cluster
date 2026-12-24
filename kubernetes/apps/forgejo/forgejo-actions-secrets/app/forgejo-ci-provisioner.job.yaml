@@ -52,6 +52,12 @@ spec:
               value: forgejo-agentstd-rollout-token
             - name: ROLLOUT_TOKEN_NAME
               value: agentstd-rollout
+            - name: SKILLS_TOKEN_SECRET
+              value: forgejo-agent-instructions-read-token
+            - name: SKILLS_TOKEN_NAME
+              value: agent-instructions-read
+            - name: SKILLS_REPO
+              value: agent-instructions
             - name: BOT_USERNAME
               value: webgrip-ci
             - name: BOT_EMAIL
@@ -117,6 +123,23 @@ spec:
                   --from-literal="FORGEJO_TOKEN=$rtok" \
                   --dry-run=client -o yaml | kubectl apply -f - >/dev/null
                 echo "wrote Secret $ROLLOUT_TOKEN_SECRET"
+              fi
+
+              stok="$(kubectl -n "$NAMESPACE" get secret "$SKILLS_TOKEN_SECRET" -o jsonpath='{.data.FORGEJO_TOKEN}' 2>/dev/null | base64 -d 2>/dev/null || true)"
+              if [ -n "$stok" ] && curl -fsS -o /dev/null -H "Authorization: token $stok" "$api/repos/${ORG}/${SKILLS_REPO}"; then
+                echo "existing ${SKILLS_REPO} read token still valid — no change"
+              else
+                echo "minting a read token for ${SKILLS_REPO} only"
+                curl -fsS -u "$admin" -H 'Content-Type: application/json' -X PATCH "$api/admin/users/${BOT_USERNAME}" \
+                  -d "{\"login_name\":\"${BOT_USERNAME}\",\"source_id\":0,\"password\":\"${BOT_PASSWORD}\",\"must_change_password\":false}" >/dev/null
+                curl -sS -o /dev/null -u "$bot" -X DELETE "$api/users/${BOT_USERNAME}/tokens/${SKILLS_TOKEN_NAME}" || true
+                stok="$(curl -fsS -u "$bot" -H 'Content-Type: application/json' -X POST "$api/users/${BOT_USERNAME}/tokens" \
+                  -d "{\"name\":\"${SKILLS_TOKEN_NAME}\",\"scopes\":[\"read:repository\"],\"repositories\":[{\"owner\":\"${ORG}\",\"name\":\"${SKILLS_REPO}\"}]}" | jq -r '.sha1')"
+                [ -n "$stok" ] && [ "$stok" != "null" ] || { echo "${SKILLS_REPO} read token mint failed" >&2; exit 1; }
+                kubectl -n "$NAMESPACE" create secret generic "$SKILLS_TOKEN_SECRET" \
+                  --from-literal="FORGEJO_TOKEN=$stok" \
+                  --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+                echo "wrote Secret $SKILLS_TOKEN_SECRET"
               fi
 
               # 3) Give the bot org-wide write in webgrip (team 'ci', write, all repos) so
