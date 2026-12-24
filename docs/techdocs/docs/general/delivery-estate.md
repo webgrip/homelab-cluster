@@ -69,7 +69,7 @@ twice.
 `AgentStandardsPinBehindForADay` warns when a repository's agent-standards pin stays behind for 24
 hours without a break: the gates open that bump without a dashboard tick and merge it on green, so a
 day behind means a pull request waits for an approval or a check, or the repository extends no gate.
-agent-standards' own daily estate report reads the same organisation with this inventory's
+agent-instructions' own daily estate report reads the same organisation with this inventory's
 read-only token, published to that one repository as `WEBGRIP_INVENTORY_TOKEN`.
 
 ### What the derived labels mean
