@@ -20,7 +20,7 @@ The 2026-09-28 disk-full incident is VIK-1405; its cause, GUAC's blob store, is 
 | --- | --- |
 | Host | `garage-fsn1`, Hetzner dedicated, Falkenstein. `116.202.53.185` |
 | Hardware | i7-6700 (4C/8T), 62 GB RAM, 2 × 512 GB Samsung NVMe in RAID1 (`/dev/md2`, 452 GB, mounted on `/`), Debian 12 |
-| Garage | v2.1.0, systemd unit `garage.service`, runs as user `garage` |
+| Garage | v2.4.1 since 2026-12-24 (static binary `/usr/local/bin/garage`, not a package), systemd unit `garage.service`, runs as user `garage` |
 | Garage config | `/etc/garage/garage.toml`, secrets in `/etc/garage/env` (`GARAGE_CONFIG_FILE`, `GARAGE_RPC_SECRET`, `GARAGE_ADMIN_TOKEN`) |
 | Metadata | `db_engine = "lmdb"`, `/var/lib/garage/meta/db.lmdb/data.mdb`, same filesystem as data |
 | Data | `/var/lib/garage/data` |
@@ -44,6 +44,19 @@ curl -s http://127.0.0.1:3903/metrics | grep -E '^garage_local_disk|^cluster_hea
 ```
 
 Never `cat` `/etc/garage/env` or `garage.toml` into a shared terminal or a log; both hold secrets.
+
+The key for a workstation is a dedicated one, `~/.ssh/garage-fsn1`, with its public half in
+`/root/.ssh/authorized_keys`:
+
+```sh
+ssh -i ~/.ssh/garage-fsn1 -o IdentitiesOnly=yes root@116.202.53.185
+```
+
+If no key works, boot the server into Hetzner's rescue system from the
+[Hetzner console](https://console.hetzner.com/projects), mount `/dev/md2`, append the public key to
+`authorized_keys` and reboot. Check first that the disk has free space, and read
+[Empty blocks after a full disk](#empty-blocks-after-a-full-disk): starting Garage on a full disk
+makes new empty blocks.
 
 ## Metrics scrape
 
@@ -98,6 +111,8 @@ Alerts (`victoria-metrics/app/rules/prometheusrule-platform-garage-offsite.yaml`
 | --- | --- |
 | `GarageOffsiteDiskLow` | the tightest Garage volume has less than 15% free for 30m |
 | `GarageOffsiteDiskCritical` | less than 5% free for 10m |
+| `GarageOffsiteDiskExhausted` | less than 2 GB free for 2m; uploads can be stored empty from here on |
+| `GarageOffsiteUploadsRejected` | more than 20 uploads in 15m answered with a server error |
 | `GarageOffsiteDiskFillingUp` | the last 2 days' trend reaches zero within 4 days |
 | `GarageOffsiteDiskFullIn14Days` | the last 7 days' trend reaches zero within 14 days |
 | `GarageOffsiteQueueBacklog` | a table insert queue or the resync queue holds more than 100k entries |
@@ -156,6 +171,12 @@ and uptime-kuma run in fixed-size ext4 images mounted at their data directories 
 step 6 has run, so they cannot eat the backups' space either.
 
 ## Emergency relief
+
+Stop Caddy before anything else (`systemctl stop caddy`). While the disk is full, Garage before
+v2.3.0 can answer success for an upload it stored empty, so clients must get an error instead. Stopping Caddy
+also takes Immich and Uptime Kuma offline. Start it again only when `df` shows free space and
+`journalctl -u garage` has no new `No space left on device`. v2.4.1 returns the write error, but the
+running version is worth checking (`garage --version`) before relying on that.
 
 Used on 2026-09-29, when `/` was at 100% and every write failed with
 `LMDB: No space left on device`. Each step is reversible.
@@ -361,6 +382,91 @@ last base backup before the gap, or a time after the next base backup, but nothi
 A base backup taken after the gap makes the cluster fully recoverable again. `garage block purge
 --yes <hash>` deletes every object that references the block, so the gap becomes an explicit
 missing file instead of a read error.
+
+## Empty blocks after a full disk
+
+### What happened in December 2026
+
+The disk was full most of the time from 9 December, and on 24 December `ploeg-db` stopped because
+its WAL could not be archived. A check of the files on the host found:
+
+- 29,331 blocks that Garage already listed as unreadable, and 119,955 further `.zst` files of 0
+  bytes, dated 27 November to 24 December, that it did not list.
+- CNPG base backups, OpenBao snapshots and Longhorn backups marked completed whose blocks were
+  empty. 108 of 282 Longhorn backups had an unreadable `cfg`.
+- 3,252 empty blocks from the six minutes after the server was started on a full disk with Caddy
+  running. About 1,859 WAL files that the databases consider archived point at them.
+
+### Why a full disk loses data silently
+
+Garage v2.1.0 writes a block with `write_all` on a tokio file and renames it without a `flush`. Tokio
+reports a failed write on the next operation, and there is none, so the error is lost and an empty
+file takes the block's place. [v2.3.0](https://git.deuxfleurs.fr/Deuxfleurs/garage/releases/tag/v2.3.0)
+fixes this ("fix silent write errors", #1360). garage-fsn1 was upgraded to v2.4.1 on 2026-12-24.
+
+An empty block then survives new backups:
+
+- Garage skips a write when a `.zst` file with that hash exists, whatever its size.
+- Longhorn skips a block when a HEAD request finds the object, unless the backup runs in `full` mode.
+
+### Find them
+
+```sh
+find /var/lib/garage/data -type f -name '*.zst' -size 0 | wc -l
+```
+
+`garage block list-errors` shows only blocks that a read or a scrub has already found.
+
+### Repair without deleting
+
+Reproduced on 2026-12-24 with a throwaway Garage v2.1.0: a block was emptied, a new upload of the
+same data left it empty, and after a scrub the next upload stored it again. The first object, which
+shared the block, was then readable too.
+
+1. Make sure the disk has free space.
+2. Start a scrub. It renames every damaged file to `<hash>.zst.corrupted` and deletes nothing. The
+   number of errored blocks rises by the number of empty files.
+
+    ```sh
+    garage repair --yes scrub start
+    garage worker list | grep scrub
+    ```
+
+    The worker waits at least a second for every file that an earlier scrub already renamed. With
+    60,516 of those on 2026-12-24 it covered about 0.1% a minute, so expect 14 to 18 hours. The load
+    stays low. `garage repair --yes scrub pause` stops it; Garage resumes it after 24 hours.
+
+3. Upload the data again. For Longhorn that is a backup with `backupMode: full`, or a recurring job
+   with the parameter `full-backup-interval`. A normal incremental backup does not repair anything.
+   For CNPG, take a new base backup.
+4. Count the empty files again, and check the new backup's own blocks before trusting it.
+
+Only data that still exists on the live volume comes back. Blocks that only an old backup used stay
+lost. Do not use `garage block purge` for this: it deletes every object that references the block.
+
+## Upgrading Garage
+
+Garage is one static binary. The upgrade from v2.1.0 to v2.4.1 on 2026-12-24 took 19 seconds of
+downtime; upstream lists no breaking changes between them, and going back to v2.1.0 on the same
+metadata worked in a local test. Read the release notes of every version in between first.
+
+```sh
+V=v2.4.1; N=/root/garage-$V; mkdir -m 700 $N
+curl -fL -o $N/garage https://garagehq.deuxfleurs.fr/_releases/$V/x86_64-unknown-linux-musl/garage
+sha256sum $N/garage                                  # equal to /garage in the image dxflrs/garage:$V
+cp -p /usr/local/bin/garage $N/garage-old
+garage bucket info cnpg-backups-bucket | grep Objects
+
+systemctl stop caddy && systemctl stop garage
+cp -a /var/lib/garage/meta $N/meta-old               # needs the size of data.mdb in free space
+cmp /var/lib/garage/meta/db.lmdb/data.mdb $N/meta-old/db.lmdb/data.mdb
+install -o root -g root -m 755 $N/garage /usr/local/bin/garage
+systemctl start garage && garage status && garage bucket info cnpg-backups-bucket | grep Objects
+systemctl start caddy
+```
+
+Rollback: stop Caddy and Garage, install `$N/garage-old` as `/usr/local/bin/garage`, start both. Put
+`meta-old` back only when the old version cannot read the metadata; writes made since then are lost.
 
 ## Longhorn backups
 
