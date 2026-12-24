@@ -1,6 +1,6 @@
 # GitHub mirrors: drift, release copies, and what to do when one stops
 
-Forgejo is the source of truth. Ten repositories push-mirror to `github.com/webgrip/<name>`, and
+Forgejo is the source of truth. Eleven repositories push-mirror to `github.com/webgrip/<name>`, and
 GitHub is the cold-bootstrap and break-glass source of this cluster
 ([ADR-0012](../adr/adr-0012-external-bootstrap-fallback-source.md)). A push mirror copies git refs,
 not Forgejo Releases. The `github-mirrors` reconciler watches every mirror the repo-config model
@@ -78,8 +78,8 @@ The job pushes every 15 minutes, so every alert and panel reads these with `last
    write** and **Administration: Read and write** (deploy keys), and **Save changes**. Then accept the new permission on
    <https://github.com/organizations/webgrip/settings/installations> (the installation shows a
    **Review request** banner).
-2. **Installation.** In the same installation's **Repository access**, add the ten mirrors:
-   `action-typescript-template`, `ai-skills`, `homelab-cluster`, `infrastructure`,
+2. **Installation.** In the same installation's **Repository access**, add the eleven mirrors:
+   `action-typescript-template`, `agent-instructions`, `ai-skills`, `homelab-cluster`, `infrastructure`,
    `renovate-config`, `telemetry-service`, `twente.dev`, `unfold`, `unfold-cluster`, `workflows`.
 3. Nothing else: the App key is already at `secret/github/webgrip-app`, the `openbao-config`
    CronJob writes policy and role `github-mirrors`, and the repo-config bot token is already in
