@@ -245,3 +245,8 @@ picks up the rest.
   `secret/cloudflare/unfold-staging-access`, where the apply puts that service token's client id
   and secret. No ExternalSecret grant names that path, so besides the role only an OpenBao
   administrator reads it.
+* 2026-12-25 — a minted token is tied to its zone's id, and `twente.dev` got a new one: the zone was
+  gone from Cloudflare after the domain lapsed and was added again. The old tokens still verified as
+  active, so the minter would have kept them until March. It now records the zone id next to each
+  pair (`<zone>-dns-zone-id`) and mints a new pair when the id in `DNS_ZONES` differs. The first run
+  has no record yet, so it renews all four zones once.

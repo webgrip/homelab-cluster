@@ -37,7 +37,7 @@ spec:
                 - name: HOME
                   value: /tmp
                 - name: DNS_ZONES
-                  value: "unfoldhq.dev=730f65dd5d92e4e063ea7c5ac9b61f26 twente.dev=3abdfa38d565cec8f954e278cc60e968 webgrip.nl=0c372e0f74e791cdf3099a298ed03988 fogbell.dev=cf5f26bc131f5227afa1b67435ca87f5"
+                  value: "unfoldhq.dev=730f65dd5d92e4e063ea7c5ac9b61f26 twente.dev=377c1672d99f1d7ed350439bc0c87e53 webgrip.nl=0c372e0f74e791cdf3099a298ed03988 fogbell.dev=cf5f26bc131f5227afa1b67435ca87f5"
                 - name: ACME_DNS_ZONES
                   value: "unfoldhq.dev=730f65dd5d92e4e063ea7c5ac9b61f26"
                 - name: EDGE_ZONES
@@ -143,8 +143,18 @@ spec:
                     zone="${entry%%=*}"
                     zone_id="${entry#*=}"
                     slug="$(echo "${zone}" | tr . -)"
-                    mint "${slug}-ro" "dns-ro-${slug}" "$(zone_policies "${zone_id}" "${ro_groups}")"
-                    mint "${slug}-rw" "dns-rw-${slug}" "$(zone_policies "${zone_id}" "${rw_groups}")"
+                    rotate=""
+                    if [ "$(current_token "${slug}-dns-zone-id")" != "${zone_id}" ]; then
+                      log "${slug}: its zone id changed; minting new tokens"
+                      rotate=rotate
+                    fi
+                    failed_before="${failed}"
+                    mint "${slug}-ro" "dns-ro-${slug}" "$(zone_policies "${zone_id}" "${ro_groups}")" "${rotate}"
+                    mint "${slug}-rw" "dns-rw-${slug}" "$(zone_policies "${zone_id}" "${rw_groups}")" "${rotate}"
+                    if [ "${failed}" = "${failed_before}" ]; then
+                      kubectl -n forgejo patch secret "${TOKEN_SECRET}" --type merge \
+                        -p "$(jq -nc --arg k "${slug}-dns-zone-id" --arg v "${zone_id}" '{stringData: {($k): $v}}')" >/dev/null
+                    fi
                   done
                   for entry in ${ACME_DNS_ZONES}; do
                     zone="${entry%%=*}"
