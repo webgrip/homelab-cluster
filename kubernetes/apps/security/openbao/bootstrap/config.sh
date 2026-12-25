@@ -40,7 +40,6 @@ bao policy write github-config-unfold-hq /scripts/github-config-unfold-hq.hcl
 bao policy write github-secrets-bridge /scripts/github-secrets-bridge.hcl
 bao policy write github-mirrors /scripts/github-mirrors.hcl
 bao policy write renovate-github-app-token-ploeg-hq /scripts/renovate-github-app-token-ploeg-hq.hcl
-bao policy write renovate-github-app-token-wellhead-dev /scripts/renovate-github-app-token-wellhead-dev.hcl
 bao policy write renovate-github-app-token-unfold-hq /scripts/renovate-github-app-token-unfold-hq.hcl
 bao policy write homelab-etcd-age-keygen /scripts/homelab-etcd-age-keygen.hcl
 bao policy write unfold-audit-checkpoints /scripts/unfold-audit-checkpoints.hcl
@@ -85,9 +84,6 @@ bao write auth/kubernetes/role/github-mirrors \
 bao write auth/kubernetes/role/renovate-github-app-token-ploeg-hq \
   bound_service_account_names=renovate-github-app-token-ploeg-hq bound_service_account_namespaces=renovate \
   policies=renovate-github-app-token-ploeg-hq ttl=10m >/dev/null
-bao write auth/kubernetes/role/renovate-github-app-token-wellhead-dev \
-  bound_service_account_names=renovate-github-app-token-wellhead-dev bound_service_account_namespaces=renovate \
-  policies=renovate-github-app-token-wellhead-dev ttl=10m >/dev/null
 bao write auth/kubernetes/role/renovate-github-app-token-unfold-hq \
   bound_service_account_names=renovate-github-app-token-unfold-hq bound_service_account_namespaces=renovate \
   policies=renovate-github-app-token-unfold-hq ttl=10m >/dev/null

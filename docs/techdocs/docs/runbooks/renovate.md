@@ -191,7 +191,7 @@ Debugging trick for "which repos are skipped and why": `renovate --autodiscover 
 
 ## Where Renovate runs
 
-Every RenovateJob (`webgrip-forgejo`, `webgrip-gitops`, `ploeg-hq`, `wellhead-dev`) prefers any node other than `fringe-workstation` (node affinity, weight 100) and falls back to it only when worker-1 and worker-2 have no room. The operator copies `spec.affinity` into both its discovery and its executor Jobs.
+Every RenovateJob (`webgrip-forgejo`, `webgrip-gitops`, `ploeg-hq`) prefers any node other than `fringe-workstation` (node affinity, weight 100) and falls back to it only when worker-1 and worker-2 have no room. The operator copies `spec.affinity` into both its discovery and its executor Jobs.
 
 Why: on 2026-11-01 every Renovate pod in the namespace ran on `fringe-workstation`. The `dedicated=fringe` taint the jobs tolerated was retired on 2026-06-19, so nothing kept them off it, and the scheduler favours the node that already holds the multi-GB `renovate:*-full` image. Each repository run writes about 1 GB, about 300 GB a day in all. That node's 256 GB SATA SSD also holds Forgejo, its Postgres and the CI Docker daemon: it wrote 1.1 TB in a day against about 0.4-0.5 TB on worker-1 and worker-2, and spent 37% of the week stalled on disk IO against 1-2% on the other workers. Builds on it lost their BuildKit session halfway (`frontend grpc server closed unexpectedly`, `forwarding Ping: no such job`); all 17 such errors in two weeks came from that node.
 
