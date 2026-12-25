@@ -60,7 +60,7 @@ spec:
   # two of them a Ploeg Run fitted on only one worker node. One warm runner still
   # takes the next job instantly; a second concurrent job waits for a pod start.
   minReplicaCount: 1
-  maxReplicaCount: 8
+  maxReplicaCount: 4
   successfulJobsHistoryLimit: 3
   # 0: don't retain Failed runner Jobs. The warm-pool runner blocks on `one-job --wait`;
   # a real CI failure is visible in Forgejo's Actions UI, not worth a lingering k8s Job
@@ -112,6 +112,13 @@ spec:
             effect: NoSchedule
         affinity:
           nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: NotIn
+                      values:
+                        - fringe-workstation
             preferredDuringSchedulingIgnoredDuringExecution:
               - weight: 50
                 preference:

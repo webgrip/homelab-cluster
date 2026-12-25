@@ -9,7 +9,8 @@ image builds. This is **Topology A, host-mode** from [ADR-0026](../adr/adr-0026-
 - **Scaler:** KEDA `ScaledJob/forgejo-runner` (namespace `forgejo`), trigger type `forgejo-runner`
   against `forgejo-http.forgejo.svc.cluster.local:3000`, `global: "true"`, `labels: docker`
 - **Nodes:** `nodeSelector node.webgrip.io/pool: worker` (the `dedicated=fringe` taint was retired
-  2026-06-19; the toleration stays, dormant). In practice pods land on `fringe-workstation` (8c/~15Gi).
+  2026-06-19; the toleration stays, dormant). Since 2026-12-25 no runner lands on
+  `fringe-workstation`; see [CI stays off fringe-workstation](#ci-stays-off-fringe-workstation).
 - **Label:** advertises exactly one honest label — `docker` (host-mode). Workflows `runs-on: docker`.
 
 ## How it scales
@@ -17,7 +18,7 @@ image builds. This is **Topology A, host-mode** from [ADR-0026](../adr/adr-0026-
 ```
 pollingInterval: 15        # scaler asks Forgejo "how many `docker` jobs are pending?" every 15s
 minReplicaCount: 1         # WARM POOL: always keep N runners blocked on `one-job --wait`
-maxReplicaCount: 8         # burst ceiling
+maxReplicaCount: 4         # burst ceiling
 # NO activeDeadlineSeconds: the warm pool intentionally blocks on `one-job --wait`; a k8s deadline
 # would kill idle waiters as DeadlineExceeded (false KubeJobFailed churn). Job runtime is capped by
 # Forgejo's per-job timeout (config.yaml `timeout: 1h`). failedJobsHistoryLimit: 0 (don't retain).
@@ -42,7 +43,7 @@ maxReplicaCount: 8         # burst ceiling
 - **A 1-core CPU request does not fit.** Tried 2026-10-24 (d415ed68, reverted in a396dc8e):
   2 runners scheduled, 8 sat `Pending`. A busy runner uses ~0.8 core, but the pool has no CPU
   requests left to promise it.
-- **Placement.** Runners prefer `node.webgrip.io/cpu=high` nodes (fringe-workstation, worker-2):
+- **Placement.** Runners never run on fringe-workstation and prefer worker-2 (`node.webgrip.io/cpu=high`):
   worker-1 has 4 cores and runs at ~99% CPU when it carries most runners.
 - **Priority.** Runner pods run at the `ci-batch` PriorityClass (-100, `preemptionPolicy: Never`).
   Ploeg runs and every default-priority pod schedule first and may preempt a runner when the pool
@@ -236,6 +237,29 @@ Two **workflow-side** failures that look like runner bugs but live in the repo's
 |---|---|---|
 | `failed to read action 'X', no files found after reading paths: action.yml, action.yaml, Dockerfile` | a job uses a local `uses: ./...` action **without checking out the repo first** (the workspace is empty until `actions/checkout`) | add an `actions/checkout@v5` step before the local-action step (each ephemeral job runs in a fresh pod, so every job that uses a local action must check out) |
 | semantic-release: `remote: mirror repository is read-only` (HTTP 403) on `git push` | the Forgejo repo is a **read-only pull-mirror**; semantic-release must push a tag | make the repo authoritative — see [ADR-0013](../adr/adr-0013-forgejo-leading-application-repos.md) |
+
+## CI stays off fringe-workstation
+
+`fringe-workstation` runs the only Postgres instance of Forgejo, next to those of Grafana, FreshRSS
+and Dependency-Track. CI wrote its images and workspaces to the node's system disk (`sda`, a SATA
+SSD). On 2026-12-25 that disk was 71-93% busy from 07:55 to 08:55 UTC, at a load of 22-36 on 8 cores.
+The Forgejo database missed its liveness probe at 08:48:34 and Forgejo answered requests with a 500
+until 08:53. The same probe failed at 06:43. That the load caused it is inferred from these numbers.
+
+All three runner pools therefore exclude the node with a required node affinity in
+`app/base/scaledjob.yaml`, and `maxReplicaCount` went from 8 to 4. The Docker daemon's disk cap does
+not cover what a runner pod or `forgejo-buildkitd` writes itself.
+
+What is left for runners, measured on 2026-12-25 around 09:00 UTC without the runners' own requests:
+
+| Node | CPU unrequested | Memory unrequested | `docker` runners that fit (250m / 1Gi) |
+| --- | --- | --- | --- |
+| worker-1 | 626m | 7.71Gi | 2 |
+| worker-2 | 2361m | 0.04Gi | 0 |
+
+CI keeps running at about two jobs at a time, all on worker-1. A `docker-large` job takes one of those
+two places. More runners stay `Pending` until worker-2 has memory to give. To undo this, revert the
+commit; running jobs finish on the old spec because the rollout is gradual.
 
 ## The shared Docker daemon's disk cap
 
