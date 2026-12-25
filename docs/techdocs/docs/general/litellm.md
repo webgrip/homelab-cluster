@@ -113,6 +113,7 @@ does not know the key it deletes whatever still holds the alias before generatin
 | `brain-tools` | `granite-embedding-97m-multilingual-r2` | USD 1 / 30d, 600 rpm | none | [brain-tools](../runbooks/omnigraph.md#brain-tools), one embedding per search question |
 | `omnigraph-eval` | `chat-default`, `fireworks-gpt-oss-120b`, `fireworks-deepseek-v4p1-flash`, `deepseek-chat`, `granite-embedding-97m-multilingual-r2` | USD 10 / 30d, 120 rpm | `brain-eval-raw` | The [brain eval harness](../runbooks/omnigraph.md#brain-eval) |
 | `agent-standards-survey` | `hetzner-qwen3-8-27b`, `hetzner-qwen3-6-35b-a3b` (free EU Qwen, no fallbacks) | USD 0.01 / 30d, 5 rpm | none | The weekly agent-standards survey of webgrip/unfold ([Unfold ADR-0065](https://forgejo.webgrip.dev/webgrip/unfold/src/branch/development/apps/unfold/docs/adrs/0065-unfold-tracks-agent-standards-in-a-catalogue-that-renovate-and-a-weekly-survey-keep-current.md)). Its only consumer was Forgejo `webgrip/unfold`, archived on 2026-11-16: `forgejo-actions-secrets` no longer publishes it, and the key, its ExternalSecret `forgejo-agent-standards-model-key` and the org variables it set stay until the owner retires them ([unfold-hq runbook](../runbooks/github-app-unfold-hq.md)) |
+| `vinted-pipeline` | `claude-opus-5-6`, no fallbacks | USD 8 / 1d, 60 rpm | none | The Vinted selling app, a Cloudflare Worker ([From a Cloudflare Worker](#from-a-cloudflare-worker)). USD 8 is most of the USD 10 a day that Anthropic may cost here: on a day it is spent, the other Claude consumers keep USD 2 |
 
 Add a key with a new ExternalSecret, PushSecret and Job in that directory. Rotate one by
 deleting its Secret and its Job.
@@ -135,6 +136,27 @@ A key minted into a team may only request MCP groups that team allows; LiteLLM r
 with HTTP 403 otherwise, so the team is the ceiling on what Ploeg's master key can grant a Run.
 Keys still see no tools unless their own mint names the groups (`require_key_mcp_access_defined`).
 Recreating a team under the same `team_id` keeps the chart value valid.
+
+## From a Cloudflare Worker
+
+The Worker `kleding` (the Vinted selling app, GitHub `webgrip/vinted-pipeline`) sends its questions
+to Claude through LiteLLM. It runs at Cloudflare, so it comes in through the existing tunnel: the
+[Workers VPC](https://developers.cloudflare.com/workers-vpc/) service `litellm` points at
+`litellm.ai.svc.cluster.local:4000` behind the tunnel `kubernetes`, and the Worker has it as the
+binding `LITELLM`.
+
+- LiteLLM gets no public hostname and the tunnel's `ingress` rules stay as they are. cloudflared
+  resolves the name with the cluster's DNS and connects from the `network` namespace, which
+  `litellm-private-ingress` already admits on port 4000.
+- Only a Worker in webgrip's Cloudflare account can bind the service, and it still needs a virtual
+  key. The bridge `vinted-pipeline-worker-secret`
+  ([level 3](../runbooks/secrets-level-3-bridge.md#a-cloudflare-worker-secret)) puts that key on the
+  Worker.
+- The service lives at Cloudflare, not in this repository. `wrangler vpc service list` shows it, and
+  deleting it closes the path.
+- Checked on 2026-12-25 from a Worker in the account: `/health/liveliness` answered 200, `/v1/models`
+  without a key answered 401, and a 2.1 MB `/v1/messages` body with an unknown key answered 401, each
+  within 2.1 seconds.
 
 ## Rules of the road
 
@@ -312,6 +334,11 @@ harness, which would send `/v1/messages` here. While Claude works, Anthropic's s
 sending thinking deltas and `ping` events, so a 120-second gap would mean the stream has stalled. The setting stays as it is. If a
 `/v1/messages` client arrives and hits it, give that model its own `stream_timeout` in
 `litellm_params`.
+
+One arrived on 2026-12-25: `vinted-pipeline` streams Claude through `/v1/messages`. With the pinned
+1.105.3 image, this configuration and a fake Anthropic upstream, a stream that sent only `ping`
+events for 130 seconds completed. One that sent nothing for 130 seconds ended after 120 seconds with
+an `error` event in the stream, which the app retries once.
 
 ### 1.106 stops forwarding the caller's LiteLLM key to MCP servers
 

@@ -39,6 +39,8 @@ resources:
   - ./counterscale-worker.externalsecret.yaml
   - ./counterscale-jwt.externalsecret.yaml
   - ./counterscale-worker-secrets.cronjob.yaml
+  - ./vinted-pipeline-worker.externalsecret.yaml
+  - ./vinted-pipeline-worker-secret.cronjob.yaml
   - ./rbac.yaml
   - ./agent-bots-rbac.yaml
   - ./forgejo-ci-provisioner.job.yaml
@@ -64,6 +66,10 @@ resources:
   - ./forgejo-actions-secrets.cronjob.yaml
   - ./forgejo-package-link-reconciler.cronjob.yaml
 configMapGenerator:
+  - name: cloudflare-worker-secret-script
+    namespace: forgejo
+    files:
+      - ./cloudflare-worker-secret.sh
   - name: renovate-cancelled-ci-retry-script
     namespace: forgejo
     files:
