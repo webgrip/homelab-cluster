@@ -89,6 +89,9 @@ the bank sync carries on as before.
 
 4. Within two hours the app shows **Werkt**. A new code in the app stops the old one at once.
 
+The app lives at geldzaken.webgrip.nl. `GELDZAKEN_ADRES` on the `sync` container sets where bookings go
+and overrides the address inside the pairing code, so a move needs no new code.
+
 **Nu bijwerken** in the app queues a request. `src/luister.mjs` asks the app for one every twenty
 seconds, so nothing at home is opened. On a request the container runs the bank sync and then delivers
 at once. The button asks the banks at most once every two hours, because many banks allow only four
