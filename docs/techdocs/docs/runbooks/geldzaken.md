@@ -69,17 +69,25 @@ Kyverno's `image-verify-geldzaken-audit` checks the signature against that workf
 
 `src/bezorg.mjs` in the `sync` container reads Actual every hour, without a bank sync and without
 writing, and delivers the changed months to the new Geldzaken app over HTTPS. The NetworkPolicy
-`geldzaken-internet-egress` opens port 443 to the internet for it. Until the pairing code exists it
-only waits, and the bank sync carries on as before.
+`geldzaken-internet-egress` opens port 443 to the internet for it. The app sits behind Cloudflare Access, so
+delivery needs an Access service token as well as a pairing code. Until both exist it only waits, and
+the bank sync carries on as before.
 
-1. In the new app, open **Rekeningen → Koppeling met Actual → Koppel Actual**.
-2. Store the code in OpenBao next to the existing Actual credentials. `patch` keeps those:
+1. In Cloudflare, open **Zero Trust → Access controls → Service credentials**, take the service token
+   `geldzaken-homelab`, and store its Client ID and Client Secret:
+
+    ```sh
+    pbpaste | bao kv patch secret/geldzaken/actual toegang_id=<client id> toegang_sleutel=-
+    ```
+
+2. In the new app, open **Rekeningen → Koppeling met Actual → Koppel Actual**.
+3. Store the code in OpenBao next to the existing Actual credentials. `patch` keeps those:
 
     ```sh
     pbpaste | bao kv patch secret/geldzaken/actual koppelcode=-
     ```
 
-3. Within two hours the app shows **Werkt**. A new code in the app stops the old one at once.
+4. Within two hours the app shows **Werkt**. A new code in the app stops the old one at once.
 
 The code can deliver bookings and read nothing. The app warns after twelve hours without a delivery.
 
