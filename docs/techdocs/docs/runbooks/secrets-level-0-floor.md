@@ -94,4 +94,4 @@ and floor items have an encrypted copy in Git; this one does not yet.
 - [ADR-0055](../adr/adr-0055-one-secrets-model-six-levels.md) — why the floor is closed.
 - [OpenBao restore](openbao-restore.md) — the unseal key's role in disaster recovery.
 - [The long goodbye to SOPS](../blogs/2026-06-12-the-long-goodbye-to-sops.md) — how the floor was drawn.
-- `guard-secrets` skill in `webgrip/ai-skills` — the hook that keeps plaintext out of this level.
+- `guard-secrets` skill in `.claude/skills/` — the hook that keeps plaintext out of this level.

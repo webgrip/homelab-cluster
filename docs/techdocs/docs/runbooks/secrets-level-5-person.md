@@ -82,4 +82,4 @@ document.
 ## See also
 
 - [L1 vault](secrets-level-1-vault.md) — where the value came from and who may write it.
-- `secrets-levels` skill in `webgrip/ai-skills` — what an agent does instead of asking you to paste a value.
+- `secrets-levels` skill in `.claude/skills/` — what an agent does instead of asking you to paste a value.

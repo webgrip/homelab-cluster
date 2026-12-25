@@ -56,10 +56,19 @@ repos:
           - "CI / Packages install, compile and audit (pull_request)"
   ai-skills:
     forge: forgejo
-    kind: package
-    core: true
+    settings:
+      archived: true
     branches:
       main:
+        push: []
+        merge:
+          - ryangr0
+          - yon
+          - renovate
+        required_approvals: 1
+        dismiss_stale_approvals: true
+        block_on_rejected_reviews: true
+        block_on_outdated_branch: true
         status_checks:
           - "CI / Manifests, dist & plugin tests (pull_request)"
   application-template:
@@ -495,6 +504,8 @@ repos:
   webgrip/ai-skills:
     forge: github
     mirror_of: ai-skills
+    settings:
+      archived: true
   webgrip/application-template:
     forge: github
     mirror_of: application-template

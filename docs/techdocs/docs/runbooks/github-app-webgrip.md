@@ -30,6 +30,9 @@ release paths are dead, and one GitHub-leading fork. [ADR-0078](../adr/adr-0078-
 | `webgrip/whisperx-application` | push mirror | `whisperx-application` | not archived |
 | `webgrip/twitch_exporter` | GitHub-leading fork | none | not archived |
 
+Added since that first rollout: `webgrip/ai-skills`, push mirror of `ai-skills`, archived together
+with its Forgejo source.
+
 An archived GitHub entry is managed as `github_repository.archived`: the module writes only
 `archived = true` and ignores every other attribute, so descriptions, homepages, wiki and issue
 settings stay as they are. `prevent_destroy` holds every repository. The validator refuses an

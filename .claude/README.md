@@ -23,22 +23,16 @@ The org-wide rules, the secret guard and the `renovate-trigger` agent come from
 `apm.yml`; APM writes them into `.claude/rules`, `.claude/skills` and `.claude/agents`.
 The former `webgrip/claude-config` plugin is archived.
 
-## Shared skills (`webgrip/ai-skills`)
+## Shared skills
 
-Org-generic skills (`skillsmith`, `adr-writer`, `harvest-knowledge`, `product-owner`, …) come from [`webgrip/ai-skills`](https://forgejo.webgrip.dev/webgrip/ai-skills) and are installed **user-level, not via this repo** — so they're available to every agent, not just Claude Code:
+`guard-secrets`, `product-owner`, `product-owner-contract` and `secrets-levels` are committed in
+`.claude/skills/`; APM installs them through the `webgrip/agent-standards` packages in `apm.yml`.
+Their source, [`webgrip/ai-skills`](https://forgejo.webgrip.dev/webgrip/ai-skills), is archived: it
+stays readable, so the pinned commits in `apm.lock.yaml` still resolve, and it gets no more changes.
+Skills installed user-level from it with `npx skills add` keep working and get no more updates.
 
-```bash
-npx skills add https://forgejo.webgrip.dev/webgrip/ai-skills.git --all -g   # install/refresh
-npx skills update -g                                                       # pull latest
-```
+Operational note:
 
-They land in `~/.agents/skills/` and are symlinked into each agent's skills dir (`~/.claude/skills/`, opencode, Cursor, Codex, …). They invoke unprefixed (`/skillsmith`), not namespaced like plugin skills. Note the CLI ships only the SKILL.md trees — a skill's bundled `hooks/hooks.json` (`guard-secrets`, `skill-usage`) or `.mcp.json` (`product-owner`) is **not** auto-wired; wire those by hand in `settings.json` / `.mcp.json` if you want them.
-
-Operational notes:
-
-- **Check what actually landed, not the installer's summary** — compare the installed skill against the remote source of truth:
-  `for d in ~/.agents/skills/*/; do s=$(basename "$d"); a=$(md5sum "$d/SKILL.md" | cut -d' ' -f1); b=$(git show origin/main:skills/$s/SKILL.md | md5sum | cut -d' ' -f1); [ "$a" = "$b" ] && echo "MATCH $s" || echo "DIFFER $s"; done` (run from an `ai-skills` checkout).
-- **Version skew ≠ behaviour skew.** A release can touch only READMEs and `plugin.json` metadata, leaving every `SKILL.md` byte-identical — an "outdated" install is then functionally current. Check `git diff --name-only <old>..<new> | grep SKILL.md` before treating a stale pin as urgent. And because `npx skills add <git-url>` clones `main` directly, the npx route gets a fix the moment it merges; the release train only governs `.skill` packages, Forgejo releases, and version numbers.
 - **Dropping a plugin marketplace takes two steps.** Removing it from `settings.json` does not deregister it: `~/.claude/plugins/known_marketplaces.json` keeps its own entry (potentially with `autoUpdate: true`, still fetching). That registry is CLI-owned — use `/plugin marketplace remove <name>` rather than hand-editing it mid-session. Even then, `~/.claude/plugins/cache/<name>/` is left behind and must be deleted manually.
 
 ## Hooks (enforced safety)
