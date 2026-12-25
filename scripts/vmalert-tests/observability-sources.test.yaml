@@ -1,0 +1,92 @@
+---
+rule_files:
+  - rules/observability-sources.yaml
+evaluation_interval: 5m
+tests:
+  - name: a metric that stops fires once, a metric that keeps coming and one that never existed do not
+    interval: 5m
+    input_series:
+      - series: 'longhorn_node_status{node="worker-1", condition="ready"}'
+        values: "1x300 _x100"
+      - series: 'longhorn_node_status{node="worker-2", condition="ready"}'
+        values: "1x300 _x100"
+      - series: 'kube_node_status_condition{node="worker-1", condition="Ready", status="true"}'
+        values: "1x400"
+    alert_rule_test:
+      - eval_time: 24h
+        groupname: observability.sources
+        alertname: MetricSourceGone
+        exp_alerts: []
+      - eval_time: 28h
+        groupname: observability.sources
+        alertname: MetricSourceGone
+        exp_alerts:
+          - exp_labels:
+              metric: longhorn_node_status
+              severity: warning
+              owner: platform
+              service: observability
+            exp_annotations:
+              summary: "Nothing reports longhorn_node_status any more (longhorn_node_status)"
+
+  - name: one of two nodes that stops is not a lost source
+    interval: 5m
+    input_series:
+      - series: 'longhorn_node_status{node="worker-1", condition="ready"}'
+        values: "1x300 _x100"
+      - series: 'longhorn_node_status{node="worker-2", condition="ready"}'
+        values: "1x400"
+    alert_rule_test:
+      - eval_time: 28h
+        groupname: observability.sources
+        alertname: MetricSourceGone
+        exp_alerts: []
+
+  - name: Unfold's own watch covers its metrics
+    interval: 5m
+    input_series:
+      - series: 'kube_node_status_condition{cluster="unfold", node="cp-1", condition="Ready", status="true"}'
+        values: "1x300 _x100"
+    alert_rule_test:
+      - eval_time: 28h
+        groupname: observability.sources
+        alertname: MetricSourceGone
+        exp_alerts: []
+
+  - name: a metric that has been gone for three days still fires
+    interval: 1h
+    input_series:
+      - series: 'etcd_server_is_leader{instance="cp-1"}'
+        values: "1x170 _x80"
+    alert_rule_test:
+      - eval_time: 240h
+        groupname: observability.sources
+        alertname: MetricSourceGone
+        exp_alerts:
+          - exp_labels:
+              metric: etcd_server_is_leader
+              severity: warning
+              owner: platform
+              service: observability
+            exp_annotations:
+              summary: "Nothing reports etcd_server_is_leader any more (etcd_server_is_leader)"
+
+  - name: a probe that disappears fires, a probe that fails does not
+    interval: 5m
+    input_series:
+      - series: 'probe_success{endpoint="omnigraph", instance="http://omnigraph"}'
+        values: "1x300 _x100"
+      - series: 'probe_success{endpoint="grafana", instance="https://grafana"}'
+        values: "1x300 0x100"
+    alert_rule_test:
+      - eval_time: 28h
+        groupname: observability.sources
+        alertname: SyntheticProbeGone
+        exp_alerts:
+          - exp_labels:
+              endpoint: omnigraph
+              severity: warning
+              owner: platform
+              service: observability
+            exp_annotations:
+              summary: "Nobody probes omnigraph any more (omnigraph)"

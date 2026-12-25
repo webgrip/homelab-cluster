@@ -12,10 +12,9 @@ queryType mapping, and the LogQL→LogsQL translation table live in the `victori
 (single source; migrated 2026-07-10, ADR-0041).
 
 ## PromQL anti-patterns (boolean gauges & empty sets)
-- **`count()` over a boolean gauge counts SERIES, not the ones that are "true".** `count(up == 1)` and
-  `count(up)` return the same number; a `0`/`1` gauge is `1` for the series-exists-and-matches case, so
-  `count()` just tallies series. To count how many are *true*, use **`sum()`** (`sum(up)` = how many are up;
-  `count(up)` = how many exist). Same for any `==1`/threshold gauge.
+- **`count()` tallies series, whatever their value.** `count(up)` = how many targets exist, `sum(up)` = how many
+  are up. A comparison filters first, so `count(up == 1)` also gives how many are up — but with none up it returns
+  nothing instead of `0`, while `sum(up)` returns `0`. Prefer `sum()` for a `0`/`1` gauge.
 - **`count()`/`sum()` over an empty filtered set returns NoData, not 0.** If the label filter matches no
   series, the whole vector is empty → the panel/alert sees **NoData** (not `0`). Append **`or vector(0)`**
   to floor it at 0 (`sum(up{job="x"} == 0) or vector(0)`) — *unless* you intentionally want a missing-data

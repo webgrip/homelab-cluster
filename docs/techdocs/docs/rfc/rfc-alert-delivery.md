@@ -1,6 +1,7 @@
 # RFC: Alert delivery — solved; the open problem is saturation
 
-> Status: **Superseded in premise (2026-08-05).** Delivery is DONE. What follows below the
+> Status: **Superseded** 2026-08-05 by the [alerting-reliability RFC](rfc-observability-alerting-reliability.md)
+> and the ntfy receivers. Delivery is DONE. What follows below the
 > "Original proposal" heading is preserved as written on 2026-07-02 and is no longer accurate.
 
 > **UPDATE 2026-08-05.** Verified against the live cluster: VMAlertmanager now routes `critical`

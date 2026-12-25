@@ -1,0 +1,101 @@
+# yaml-language-server: $schema=https://k8s-schemas.bjw-s.dev/monitoring.coreos.com/prometheusrule_v1.json
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: observability-sources
+  namespace: observability
+  labels:
+    app.kubernetes.io/name: victoria-metrics
+    release: kube-prometheus-stack
+spec:
+  groups:
+    # An alert on a value says nothing once the value is no longer collected. These two rules cover
+    # that for every alert whose source has no absent() rule of its own, in one place, so a lost
+    # exporter costs one warning instead of one per alert. They compare with the past instead of
+    # using absent(): a metric this cluster never had can not fire.
+    - name: observability.sources
+      interval: 5m
+      rules:
+        - alert: MetricSourceGone
+          expr: |
+            (
+              count by (metric) (
+                label_replace(
+                  last_over_time({__name__=~"kube_node_status_condition|kubelet_volume_stats_available_bytes|certmanager_certificate_expiration_timestamp_seconds|longhorn_node_status|etcd_server_is_leader|keda_scaler_metrics_value|vl_free_disk_space_bytes|vl_rows_ingested_total|github_mirror_head_match|github_mirror_app_access|github_mirror_push_status_known", cluster!="unfold"}[1h] offset 1d),
+                  "metric", "$$1", "__name__", "(.+)"
+                )
+              )
+              or
+              count by (metric) (
+                label_replace(
+                  last_over_time({__name__=~"kube_node_status_condition|kubelet_volume_stats_available_bytes|certmanager_certificate_expiration_timestamp_seconds|longhorn_node_status|etcd_server_is_leader|keda_scaler_metrics_value|vl_free_disk_space_bytes|vl_rows_ingested_total|github_mirror_head_match|github_mirror_app_access|github_mirror_push_status_known", cluster!="unfold"}[1h] offset 7d),
+                  "metric", "$$1", "__name__", "(.+)"
+                )
+              )
+            )
+            unless
+            count by (metric) (
+              label_replace(
+                last_over_time({__name__=~"kube_node_status_condition|kubelet_volume_stats_available_bytes|certmanager_certificate_expiration_timestamp_seconds|longhorn_node_status|etcd_server_is_leader|keda_scaler_metrics_value|vl_free_disk_space_bytes|vl_rows_ingested_total|github_mirror_head_match|github_mirror_app_access|github_mirror_push_status_known", cluster!="unfold"}[1h]),
+                "metric", "$$1", "__name__", "(.+)"
+              )
+            )
+          for: 15m
+          labels:
+            severity: warning
+            owner: platform
+            service: observability
+          annotations:
+            summary: "Nothing reports {{ $labels.metric }} any more ({{ $labels.metric }})"
+            description: |
+              What's happening:
+              - {{ $labels.metric }} was collected a day or a week ago and has had no value for over an hour.
+
+              Impact/risk:
+              - Every alert that compares this metric is silent, whatever really happens.
+
+              Likely causes:
+              - The exporter stopped, or its ServiceMonitor or scrape config was removed or renamed
+              - An upgrade renamed the metric
+
+              First actions:
+              - Open the vmagent targets page and look for the exporter
+              - Search the metric in vmui over the last 7 days to see when it stopped and which job reported it
+              - Removed on purpose: take the name out of this rule together with the alerts that used it
+            runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/victoriametrics/#a-metric-or-probe-disappeared"
+            dashboard_url: "https://grafana.${SECRET_DOMAIN}/d/obs-lgtmp-health"
+
+        - alert: SyntheticProbeGone
+          expr: |
+            count by (endpoint) (
+              last_over_time(probe_success{endpoint!=""}[1h] offset 1d)
+            )
+            unless
+            count by (endpoint) (
+              last_over_time(probe_success{endpoint!=""}[1h])
+            )
+          for: 15m
+          labels:
+            severity: warning
+            owner: platform
+            service: observability
+          annotations:
+            summary: "Nobody probes {{ $labels.endpoint }} any more ({{ $labels.endpoint }})"
+            description: |
+              What's happening:
+              - The blackbox probe for {{ $labels.endpoint }} reported a day ago and has had no result for over an hour.
+
+              Impact/risk:
+              - The alerts on this endpoint are silent: it can be down, or its login gate open, without a message.
+
+              Likely causes:
+              - The Probe object was removed or renamed
+              - blackbox-exporter is down; then this fires for every endpoint at once
+
+              First actions:
+              - kubectl -n observability get probes
+              - kubectl -n observability get pods -l app.kubernetes.io/name=blackbox-exporter
+              - Removed on purpose: nothing to do, this clears within a day
+            runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/victoriametrics/#a-metric-or-probe-disappeared"
+            dashboard_url: "https://grafana.${SECRET_DOMAIN}/d/obs-lgtmp-health"

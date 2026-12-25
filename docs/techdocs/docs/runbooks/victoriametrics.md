@@ -64,6 +64,22 @@ kubectl get pod -n kube-system -l k8s-app=kube-dns -o jsonpath='{.items[0].spec.
 
 After editing a scrape CR, the operator regenerates VMAgent's config and the sidecar hot-reloads (no pod restart); allow ~1 scrape interval (60s) before the target appears.
 
+### A metric or probe disappeared
+
+`MetricSourceGone` and `SyntheticProbeGone` fire when something that reported a day (or, for a metric, a week)
+ago has said nothing for an hour. Until it is back, the alerts that compare it cannot fire.
+
+```bash
+# When did it stop, and which job reported it? (vmui or the Grafana Prometheus datasource, last 7 days)
+#   count by (job) (<metric>)
+kubectl -n observability get probes
+kubectl -n observability get pods -l app.kubernetes.io/name=blackbox-exporter
+```
+
+- **Renamed by an upgrade:** use the new name in the alerts, and in `prometheusrule-observability-sources.yaml`.
+- **Removed on purpose:** take the metric out of that rule. A removed probe clears by itself within a day.
+- **A new alert on a value:** give its exporter an `absent(up{job="…"})` rule, or add the metric to that rule.
+
 ### Alertmanager routing changes don't take effect (pod looks healthy)
 
 Two stacked traps (2026-07-11 alert-delivery flip):
