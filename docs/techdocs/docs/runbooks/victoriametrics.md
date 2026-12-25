@@ -66,7 +66,7 @@ After editing a scrape CR, the operator regenerates VMAgent's config and the sid
 
 ### A metric or probe disappeared
 
-`MetricSourceGone` and `SyntheticProbeGone` fire when something that reported a day (or, for a metric, a week)
+`MetricSourceGone`, `ScrapeJobGone` and `SyntheticProbeGone` fire when something that reported a day (or, for a metric, a week)
 ago has said nothing for an hour. Until it is back, the alerts that compare it cannot fire.
 
 ```bash
@@ -77,7 +77,7 @@ kubectl -n observability get pods -l app.kubernetes.io/name=blackbox-exporter
 ```
 
 - **Renamed by an upgrade:** use the new name in the alerts, and in `prometheusrule-observability-sources.yaml`.
-- **Removed on purpose:** take the metric out of that rule. A removed probe clears by itself within a day.
+- **Removed on purpose:** take the metric out of that rule. A removed probe or scrape job clears by itself within a day.
 - **A new alert on a value:** give its exporter an `absent(up{job="…"})` rule, or add the metric to that rule.
 
 ### Alertmanager routing changes don't take effect (pod looks healthy)

@@ -10,7 +10,7 @@ metadata:
     release: kube-prometheus-stack
 spec:
   groups:
-    # An alert on a value says nothing once the value is no longer collected. These two rules cover
+    # An alert on a value says nothing once the value is no longer collected. These three rules cover
     # that for every alert whose source has no absent() rule of its own, in one place, so a lost
     # exporter costs one warning instead of one per alert. They compare with the past instead of
     # using absent(): a metric this cluster never had can not fire.
@@ -63,6 +63,36 @@ spec:
               - Open the vmagent targets page and look for the exporter
               - Search the metric in vmui over the last 7 days to see when it stopped and which job reported it
               - Removed on purpose: take the name out of this rule together with the alerts that used it
+            runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/victoriametrics/#a-metric-or-probe-disappeared"
+            dashboard_url: "https://grafana.${SECRET_DOMAIN}/d/obs-lgtmp-health"
+
+        - alert: ScrapeJobGone
+          expr: |
+            count by (job) (last_over_time(up{cluster!="unfold"}[1h] offset 1d))
+            unless
+            count by (job) (last_over_time(up{cluster!="unfold"}[1h]))
+          for: 15m
+          labels:
+            severity: warning
+            owner: platform
+            service: observability
+          annotations:
+            summary: "Nothing is scraped for {{ $labels.job }} any more ({{ $labels.job }})"
+            description: |
+              What's happening:
+              - vmagent had a target for job {{ $labels.job }} a day ago and has had none for over an hour. A target that is down still reports up = 0; here the target itself is gone.
+
+              Impact/risk:
+              - Every alert of the form up{job="{{ $labels.job }}"} == 0 is silent: the service can be down without a message.
+
+              Likely causes:
+              - The ServiceMonitor, PodMonitor or VMServiceScrape was removed or renamed, or its selector matches nothing
+              - The workload was scaled to zero or removed
+
+              First actions:
+              - Open the vmagent targets page and search the job
+              - kubectl get servicemonitors,podmonitors,vmservicescrapes -A | grep {{ $labels.job }}
+              - Removed on purpose: nothing to do, this clears within a day
             runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/victoriametrics/#a-metric-or-probe-disappeared"
             dashboard_url: "https://grafana.${SECRET_DOMAIN}/d/obs-lgtmp-health"
 

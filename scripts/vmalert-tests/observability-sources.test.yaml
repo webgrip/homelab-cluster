@@ -90,3 +90,27 @@ tests:
               service: observability
             exp_annotations:
               summary: "Nobody probes omnigraph any more (omnigraph)"
+
+  - name: a scrape job without targets fires, a target that is down does not
+    interval: 5m
+    input_series:
+      - series: 'up{job="harbor-core", instance="a"}'
+        values: "1x300 _x100"
+      - series: 'up{job="forgejo", instance="b"}'
+        values: "1x300 0x100"
+    alert_rule_test:
+      - eval_time: 24h
+        groupname: observability.sources
+        alertname: ScrapeJobGone
+        exp_alerts: []
+      - eval_time: 28h
+        groupname: observability.sources
+        alertname: ScrapeJobGone
+        exp_alerts:
+          - exp_labels:
+              job: harbor-core
+              severity: warning
+              owner: platform
+              service: observability
+            exp_annotations:
+              summary: "Nothing is scraped for harbor-core any more (harbor-core)"
