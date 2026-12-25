@@ -65,6 +65,24 @@ Kyverno's `image-verify-geldzaken-audit` checks the signature against that workf
     starts its twelve-hourly run. Until the Secret exists, `sync` waits and logs
     `Wacht op de lokale configuratie.`
 
+## Delivery to the new app
+
+`src/bezorg.mjs` in the `sync` container reads Actual every hour, without a bank sync and without
+writing, and delivers the changed months to the new Geldzaken app over HTTPS. The NetworkPolicy
+`geldzaken-internet-egress` opens port 443 to the internet for it. Until the pairing code exists it
+only waits, and the bank sync carries on as before.
+
+1. In the new app, open **Rekeningen → Koppeling met Actual → Koppel Actual**.
+2. Store the code in OpenBao next to the existing Actual credentials. `patch` keeps those:
+
+    ```sh
+    pbpaste | bao kv patch secret/geldzaken/actual koppelcode=-
+    ```
+
+3. Within two hours the app shows **Werkt**. A new code in the app stops the old one at once.
+
+The code can deliver bookings and read nothing. The app warns after twelve hours without a delivery.
+
 ## Exports
 
 ING Privé, ING WebGrip, PayPal Privé and SNS Privé are linked in Actual through Enable Banking, and `sync` fetches them every twelve hours. The ING credit card has no link: its bookings arrive only as an export the owner uploads. The upload also works for the linked accounts, for a gap or an expired consent. In the dashboard, **Koppelingen → Exports inlezen** takes Mijn ING CSV, ING creditcard CSV, PayPal activity CSV and CAMT.053 files. The dashboard writes each file to the `postbus` emptyDir; `src/postbus.mjs` in the `sync` container imports it into the matching Actual account, deletes it and rebuilds the dashboard state. The page shows the outcome per file. The first SNS export binds itself to `SNS Privé`, which the importer creates in Actual. An ING account must be imported once by name first, so its IBAN is bound:
