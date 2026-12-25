@@ -160,3 +160,4 @@ leaves every LAN request on the route it takes today.
 * 2026-11-18: [ADR-0092](adr-0092-authentik-sign-in-is-public-through-the-tunnel.md) publishes
   Authentik through the tunnel, so the Anthropic-only route on its token endpoint is removed. The
   Unfold half of this record stands.
+* 2026-12-25: Anthropic also calls MCP servers from `153.61.216.0/21` ([IP addresses](https://platform.claude.com/docs/en/api/ip-addresses)), so the `SecurityPolicy` allows both ranges.
