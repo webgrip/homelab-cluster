@@ -203,9 +203,17 @@ blocked (`app/networkpolicy.yaml`, `forgejo/networkpolicy.yaml`, `security/netpo
    Leave out `settings`, `kind` and `renovate`; the validator refuses them on an active mirror.
 3. Nothing else: the next reconciler run after the merge creates the SSH push mirror, registers its
    deploy key and pushes.
-4. Retiring: set `settings.archived: true` on both the Forgejo source and the GitHub entry
-   (ADR-0078 R4). `Terraform/webgrip` then archives the GitHub copy, and the reconciler stops
-   tracking it. Delete the Forgejo push mirror by hand; the reconciler never deletes the last one.
+4. Retiring, in this order, because Forgejo does not let you delete the push mirror of an archived
+   repository:
+   1. Open the pull request that sets `settings.archived: true` on both the Forgejo source and the
+      GitHub entry (ADR-0078 R4), and get it ready to merge.
+   2. Check that GitHub's default branch is at Forgejo's last commit.
+   3. Delete the Forgejo push mirror by hand, right before the merge. While the entry is active, the
+      reconciler creates a deleted mirror again on its next run, at minute 7, 22, 37 or 52.
+   4. Merge. `Terraform/webgrip` archives the GitHub copy and the reconciler stops tracking it.
+
+   A push mirror left behind on an archived repository is harmless: Forgejo no longer runs it and the
+   reconciler skips it. Do not unarchive a repository to delete one.
 5. Before a GitHub repository is transferred to another owner, delete its Forgejo push mirror: the
    deploy key moves with the repository and the mirror would follow GitHub's redirect. The
    reconciler refuses to touch a mirror whose GitHub repository answers with another name.
