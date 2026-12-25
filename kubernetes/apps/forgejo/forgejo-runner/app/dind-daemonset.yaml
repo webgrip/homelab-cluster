@@ -110,6 +110,7 @@ spec:
               fi
               exec dockerd-entrypoint.sh dockerd \
                 --cgroup-parent="$parent" \
+                --default-address-pool base=172.16.0.0/12,size=24 \
                 --host=tcp://0.0.0.0:2375 \
                 --tls=false
           env:
@@ -247,6 +248,9 @@ spec:
                       fi
                     done
               }
+              prune_networks() {
+                docker -H tcp://localhost:2375 network prune -f --filter until=3h || true
+              }
               while true; do
                 for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24; do
                   sleep 900
@@ -255,6 +259,7 @@ spec:
                   : > /tmp/prune-heartbeat
                   reap_orphaned_kind || true
                   reap_orphaned_any || true
+                  prune_networks
                 done
                 docker -H tcp://localhost:2375 image prune -f || true
                 docker -H tcp://localhost:2375 volume prune -f || true

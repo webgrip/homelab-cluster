@@ -260,6 +260,7 @@ cold image pulls: a 4 GB image takes about 8 minutes to extract instead of 1-2.
 |---|---|---|
 | `ForgejoCINodeDiskStalled` fires | the node spends over 30% of its time stalled on disk | `kubectl -n forgejo logs <forgejo-dind-pod> -c dind \| grep "CI disk IO"`; without a `capped:` line, the cap was not applied |
 | dind log: `WARN: disk IO cap failed; CI disk IO runs UNCAPPED` | the `io` controller or the disk's `/sys/dev/block` entry is missing in the daemon's cgroup | CI still runs; check `cgroup.controllers` and `/proc/self/mountinfo` for `/var/lib/docker` in the dind container |
+| Jobs fail at "Set up job" within a second: `all predefined address pools have been fully subnetted` | every job gets its own Docker network, and a killed job can leave its network behind. Docker's default pools hold 31 | the prune sidecar removes unused networks older than 3 hours every 15 minutes, and the daemon has room for 4096. If it returns, count them in the dind pod with `docker -H tcp://localhost:2375 network ls`. Rerun the failed job afterwards |
 | Jobs slow at "Set up job" after a release of a CI image | the write cap slows the first extraction of a new image on each node | expected once per node per image; raise `DIND_DISK_WRITE_BPS` only with node IO stall data |
 
 The lasting fix is to keep CI's image store on a different disk from Forgejo and Postgres.
