@@ -15,6 +15,7 @@ Forgejo Actions secrets, Cloudflare Worker secrets · **Model:**
 | --- | --- | --- | --- | --- |
 | [`forgejo-actions-secrets`](../../../../kubernetes/apps/forgejo/forgejo-actions-secrets/app/forgejo-actions-secrets.cronjob.yaml) | `forgejo`, hourly at :23 | `forgejo-*` ExternalSecrets in the same namespace | Forgejo org and repo Actions secrets and variables | `ForgejoActionsSecretsReconcileStale` |
 | [`counterscale-worker-secrets`](../../../../kubernetes/apps/forgejo/forgejo-actions-secrets/app/counterscale-worker-secrets.cronjob.yaml) | `forgejo`, hourly | `counterscale-worker`, `counterscale-jwt` | Cloudflare Worker runtime secrets | same family |
+| [`vinted-pipeline-worker-secret`](../../../../kubernetes/apps/forgejo/forgejo-actions-secrets/app/vinted-pipeline-worker-secret.cronjob.yaml) | `forgejo`, hourly at :53 | `vinted-pipeline-worker`, the LiteLLM key `vinted-pipeline` | `LITELLM_SLEUTEL` on the Cloudflare Worker `kleding` | `KubeJobFailed` |
 | [`cloudflare-token-roller`](../../../../kubernetes/apps/forgejo/forgejo-actions-secrets/app/cloudflare-token-roller.cronjob.yaml) | `forgejo`, monthly | the manager token | a rolled deploy token value, pushed back to L1 by PushSecret | fails loud on API error |
 
 ## Add a repo-scoped Forgejo Actions secret
@@ -58,6 +59,26 @@ Repo-scoped is the default. Org-wide is for values every release-path workflow n
 
 The first instance of this recipe is `BREVO_API_KEY` for `twente.dev`: `secret/brevo/twente-dev`,
 `forgejo-brevo`, verified against `GET https://api.brevo.com/v3/account`.
+
+## A Cloudflare Worker secret
+
+[`cloudflare-worker-secret.sh`](../../../../kubernetes/apps/forgejo/forgejo-actions-secrets/app/cloudflare-worker-secret.sh)
+keeps one secret on one Worker current. For another Worker, copy the ExternalSecret and the CronJob of
+`vinted-pipeline-worker-secret` and set `WORKER_NAME`, `SECRET_NAME` and `SECRET_VALUE`.
+
+- **It writes only when the value changed.** Every write to a Worker's secrets deploys a new version of
+  the Worker, and a rollback reaches only the 100 newest versions. Cloudflare lists secrets by name and
+  never returns a value, so the script stores a second secret named after the first 12 characters of the
+  value's SHA-256 (`LITELLM_SLEUTEL_SHA_...`) and compares names.
+- **It waits, and does not fail,** while the value is not in the cluster or the Worker is not deployed
+  (Cloudflare error 10007). Any other refusal fails the Job.
+- **It does not verify the LiteLLM key,** because LiteLLM admits no traffic from `forgejo`. The Job
+  `litellm-key-register-vinted-pipeline` looks the key up in LiteLLM, and the app's page
+  `/api/toegang` calls LiteLLM with it.
+
+`sh scripts/test-cloudflare-worker-secret.sh` runs the script against a fake Cloudflare. To publish
+without waiting for the hour:
+`kubectl create job --from=cronjob/vinted-pipeline-worker-secret vinted-pipeline-worker-secret-now -n forgejo`.
 
 ## The Open VSX publish token (retired)
 
