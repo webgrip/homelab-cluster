@@ -9,8 +9,8 @@ the `geldzaken` namespace as two Deployments from one app-template HelmRelease:
 | `geldzaken-actual` | Actual Budget server (port 5006), Service `actual` | `geldzaken-actual` |
 
 `dashboard` and `sync` share one Pod because both mount `geldzaken-standen`, a ReadWriteOnce
-volume: `sync` writes the bank state, the dashboard reads it. Every volume except the derived
-`geldzaken-standen` is enrolled in the nightly Longhorn backup.
+volume: `sync` writes the bank state, the dashboard reads it. Every volume is enrolled in
+the nightly Longhorn backup, `geldzaken-standen` since 2026-12-26.
 
 ## Access
 

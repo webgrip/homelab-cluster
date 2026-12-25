@@ -378,6 +378,25 @@ Failed Backup CRs are deleted after the `failed-backup-ttl` setting, 720 minutes
 problem, run a backup on demand:
 `kubectl -n longhorn-system create job --from=cronjob/<backup-cronjob> <name>-manual`.
 
+### Every 28th nightly backup is a full one
+
+A normal backup skips every block that Longhorn finds on the target, a damaged one included. A full
+backup uploads all blocks again, so Garage stores a damaged one anew. `gitops-backup` therefore has
+`full-backup-interval: "28"`. Longhorn makes the backup full when the job's run count divides by 28:
+
+```sh
+kubectl -n longhorn-system get recurringjobs.longhorn.io gitops-backup -o jsonpath='{.status.executionCount}'
+```
+
+- **Order matters.** Garage keeps a damaged file it still knows under its own name. Its monthly scrub
+  renames such files first; the full backup after the scrub is the one that repairs them.
+- **Only live data comes back.** A block that exists in an older backup only stays lost.
+- **Cost, estimated from 2026-12-25.** The group holds about 50 GB on the target, 36 GB of it
+  `forgejo-data`. Forgejo uploaded at about 25 MB/s, so a full night adds 35 to 60 minutes and 50 GB of
+  traffic. Garage stores equal blocks once, so the disk grows by the repaired blocks only.
+- **Not covered.** `gitops-backup-bulk` has no interval, because a full `data-garage-0` is about 100 GB.
+  `meta-garage-0` and `gitea-mirror` are in that group too and need a full backup by hand.
+
 ### Why the TTL is 12 hours, not 24
 
 Deleting a backup, a failed one included, takes an exclusive deletion lock (type 2) on that
