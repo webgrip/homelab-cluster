@@ -1,6 +1,6 @@
 # GitHub mirrors: drift, release copies, and what to do when one stops
 
-Forgejo is the source of truth. Eleven repositories push-mirror to `github.com/webgrip/<name>`, and
+Forgejo is the source of truth. Eight repositories push-mirror to `github.com/webgrip/<name>`, and
 GitHub is the cold-bootstrap and break-glass source of this cluster
 ([ADR-0012](../adr/adr-0012-external-bootstrap-fallback-source.md)). A push mirror copies git refs,
 not Forgejo Releases. The `github-mirrors` reconciler watches every mirror the repo-config model
