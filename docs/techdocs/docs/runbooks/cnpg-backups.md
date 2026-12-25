@@ -231,8 +231,16 @@ DR proves "we can stay close to current"; restore drills prove "we can rebuild f
 don't replace each other.
 
 The component ships the cluster **hibernated** (`cnpg.io/hibernation: "on"`: PVCs kept, no pods).
-An app opts into a running standby by setting `cnpg.io/hibernation: "off"` in its `cluster-patch.yaml`;
-`ploeg` and `vikunja` do. Two consequences of hibernation:
+An app opts into a running standby by setting `cnpg.io/hibernation: "off"` in its `cluster-patch.yaml`
+and `suspend: false` in its `check-patch.yaml`.
+
+**No app has a usable standby since 2026-12-25.** `ploeg` and `vikunja` stopped replaying on
+2026-11-09 around 02:33 UTC and were hibernated on 2026-12-25; the WAL they wait for is past the 14-day
+retention. Suspending the check also silences `CNPGDisasterRecoveryCheckStale`, so nothing alerts on
+the missing fallback. Rebuild both from a recent base backup with the steps below, with hibernation
+off and the check unsuspended. Until then the daily backups and their WAL are the way back.
+
+Two consequences of hibernation:
 
 - **The phase freezes.** CNPG never reaches the step that sets "Cluster in healthy state" for a
   hibernated cluster, so the last phase it recorded stays. A barman-cloud plugin restart leaves
