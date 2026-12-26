@@ -7,7 +7,8 @@ readonly usage="usage: check-wellhead.sh [--mutation-test] [repo-root]
 Runs wellhead lint over kubernetes/: every ExternalSecret must say where its
 value comes from (wellhead.dev/origin), and one a person provides must say how
 to get it and how to check it. Downloads the version .mise.toml pins and checks
-it against the release's checksums.txt.
+it against the release's checksums.txt. Also fails when docs/techdocs/docs/
+general/keys.md differs from what the manifests say; just keys-page writes it.
 
   --mutation-test  also removes every wellhead.dev/origin from a copy and
                    requires lint to report WH001 in each file that carried one.
@@ -45,7 +46,21 @@ readonly wellhead="${work_dir}/wellhead"
 
 (cd "${root_dir}" && "${wellhead}" lint kubernetes)
 
+readonly keys_page="docs/techdocs/docs/general/keys.md"
+keys_page_is_current() {
+  "${wellhead}" inventory --origin provided --origin preserve --origin rolled -o markdown kubernetes 2> /dev/null \
+    | diff "$1" -
+}
+cd "${root_dir}"
+keys_page_is_current "${keys_page}" || { echo "${keys_page} is behind the manifests: run just keys-page" >&2; exit 1; }
+
 if [ "${mutation_test}" = true ]; then
+  sed '$d' "${keys_page}" > "${work_dir}/stale-keys.md"
+  if keys_page_is_current "${work_dir}/stale-keys.md" > /dev/null; then
+    echo "FAIL  mutation: a keys page without its last line passed" >&2
+    exit 1
+  fi
+  echo "ok    mutation: a keys page that is behind is refused"
   cp -r "${root_dir}/kubernetes" "${work_dir}/kubernetes"
   cd "${work_dir}"
   grep -rl --include='*.yaml' '^    wellhead\.dev/origin:' kubernetes | sort > annotated
