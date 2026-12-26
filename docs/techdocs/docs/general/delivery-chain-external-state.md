@@ -92,6 +92,8 @@ Large parts of the chain already rebuild from git. They are listed so the gaps s
 ### OpenBao provided values (L1, typed once by a person)
 
 These are read by ExternalSecrets in git, so the *wiring* is declarative; the *value* is not.
+[Keys](keys.md) lists every value a person enters, where to get a new one and how to replace it; it
+is generated from the manifests. The table below says what fails without a value.
 
 | # | KV path | Holds | Origin | Failure if lost |
 | --- | --- | --- | --- | --- |

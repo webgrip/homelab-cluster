@@ -31,6 +31,9 @@ deliberately does not.
    `origin` always, and for a value a person enters also `how` and `verify`. The lefthook
    `lint-externalsecret-origin` and the `e2e` step `scripts/check-wellhead.sh` refuse an
    ExternalSecret without them. Run it by hand with `mise exec -- wellhead lint kubernetes`.
+   Then run `mise exec -- just keys-page` and commit [the list of keys](../general/keys.md) with it.
+   A key that a job reads from OpenBao itself, without an ExternalSecret, is declared the same way
+   in `kubernetes/apps/security/openbao/keys/`, which nothing applies.
 3. For an L1 value, hand the seed to a person ([L1](secrets-level-1-vault.md)). The
    ExternalSecret reports `SecretSyncedError` until the path exists; that is expected.
 4. Validate: `./scripts/run-flux-local-test.sh`.

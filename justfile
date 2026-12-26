@@ -74,6 +74,12 @@ flux-local-full:
     @just _need docker
     FLUX_LOCAL_FULL=1 {{ root }}/scripts/run-flux-local-test.sh {{ root }}
 
+# Write docs/techdocs/docs/general/keys.md from the ExternalSecret annotations
+[group('validate')]
+keys-page:
+    @just _need wellhead
+    cd {{ root }} && wellhead inventory --origin provided --origin preserve --origin rolled -o markdown kubernetes > docs/techdocs/docs/general/keys.md
+
 # Run the Kyverno CLI policy regression tests
 [group('validate')]
 kyverno-test:
