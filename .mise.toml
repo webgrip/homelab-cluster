@@ -63,3 +63,15 @@ JUST_UNSTABLE = "1"
 
 [hooks]
 postinstall = "lefthook install"
+
+[tasks.agents-setup]
+run = "uvx --from 'git+https://forgejo.webgrip.dev/webgrip/agent-instructions.git@v0.6.0#subdirectory=cli' agentstd setup"
+description = "Everything a developer needs once: tools, the agent files, and a diagnosis of this machine"
+
+[tasks.agents-install]
+run = "uvx --from 'git+https://forgejo.webgrip.dev/webgrip/agent-instructions.git@v0.6.0#subdirectory=cli' agentstd install"
+description = "Install the pinned agent packages and compile .apm into .claude/rules and AGENTS.md"
+
+[tasks.agents-check]
+run = "uvx --from 'git+https://forgejo.webgrip.dev/webgrip/agent-instructions.git@v0.6.0#subdirectory=cli' agentstd check"
+description = "Fail when an agent file breaks the standard"
