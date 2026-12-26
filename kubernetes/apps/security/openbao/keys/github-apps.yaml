@@ -1,0 +1,126 @@
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: ploeg-hq-app
+  namespace: security
+  annotations:
+    config.kubernetes.io/local-config: "true"
+    wellhead.dev/origin: "provided"
+    wellhead.dev/purpose: "The GitHub module and the GitHub secrets bridge sign in with it. Without it nothing in git reaches the rulesets, settings and Actions secrets of ploeg-hq/ploeg."
+    wellhead.dev/how: "GitHub, settings of the App ploeg-hq-gitops, installed on ploeg-hq/ploeg only: app_id is the App ID, installation_id the number at the end of the installation's URL, private_key a key generated under Private keys."
+    wellhead.dev/docs: "https://forgejo.webgrip.dev/webgrip/homelab-cluster/src/branch/main/docs/techdocs/docs/runbooks/github-app-ploeg-hq.md"
+    wellhead.dev/fields: "app_id installation_id private_key"
+    wellhead.dev/plain: "app_id installation_id"
+    wellhead.dev/verify: "github-app"
+    wellhead.dev/verify.github-app.permissions: "administration:write secrets:write"
+spec:
+  secretStoreRef: {kind: SecretStore, name: openbao}
+  target: {name: ploeg-hq-app, creationPolicy: None}
+  dataFrom:
+    - extract: {key: github/ploeg-hq-app}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: ploeg-hq-renovate-app
+  namespace: security
+  annotations:
+    config.kubernetes.io/local-config: "true"
+    wellhead.dev/origin: "provided"
+    wellhead.dev/purpose: "The token minter for Renovate reads it. Without it ploeg-hq/ploeg gets no dependency or security updates."
+    wellhead.dev/how: "GitHub, settings of the App ploeg-hq-renovate, installed on ploeg-hq/ploeg only: app_id is the App ID, installation_id the number at the end of the installation's URL, private_key a key generated under Private keys."
+    wellhead.dev/docs: "https://forgejo.webgrip.dev/webgrip/homelab-cluster/src/branch/main/docs/techdocs/docs/runbooks/github-app-ploeg-hq.md"
+    wellhead.dev/fields: "app_id installation_id private_key"
+    wellhead.dev/plain: "app_id installation_id"
+    wellhead.dev/verify: "github-app"
+    wellhead.dev/verify.github-app.permissions: "contents:write pull_requests:write issues:write workflows:write"
+spec:
+  secretStoreRef: {kind: SecretStore, name: openbao}
+  target: {name: ploeg-hq-renovate-app, creationPolicy: None}
+  dataFrom:
+    - extract: {key: github/ploeg-hq-renovate-app}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: ryangr0-app
+  namespace: security
+  annotations:
+    config.kubernetes.io/local-config: "true"
+    wellhead.dev/origin: "provided"
+    wellhead.dev/purpose: "The GitHub secrets bridge writes the deploy secrets of ryangr0/dusk-vesper with it. Without it that site cannot deploy after the monthly token rotation."
+    wellhead.dev/how: "GitHub, settings of the App ryangr0-gitops, installed on ryangr0/dusk-vesper only: app_id is the App ID, installation_id the number at the end of the installation's URL, private_key a key generated under Private keys."
+    wellhead.dev/docs: "https://forgejo.webgrip.dev/webgrip/homelab-cluster/src/branch/main/docs/techdocs/docs/runbooks/github-app-ryangr0.md"
+    wellhead.dev/fields: "app_id installation_id private_key"
+    wellhead.dev/plain: "app_id installation_id"
+    wellhead.dev/verify: "github-app"
+    wellhead.dev/verify.github-app.permissions: "secrets:write"
+spec:
+  secretStoreRef: {kind: SecretStore, name: openbao}
+  target: {name: ryangr0-app, creationPolicy: None}
+  dataFrom:
+    - extract: {key: github/ryangr0-app}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: unfold-hq-app
+  namespace: security
+  annotations:
+    config.kubernetes.io/local-config: "true"
+    wellhead.dev/origin: "provided"
+    wellhead.dev/purpose: "The GitHub module and the GitHub secrets bridge sign in with it. Without it nothing in git reaches the rulesets, settings and Cloudflare secrets of unfold-hq/unfold."
+    wellhead.dev/how: "GitHub, settings of the App unfold-hq-gitops, installed on unfold-hq/unfold only: app_id is the App ID, installation_id the number at the end of the installation's URL, private_key a key generated under Private keys."
+    wellhead.dev/docs: "https://forgejo.webgrip.dev/webgrip/homelab-cluster/src/branch/main/docs/techdocs/docs/runbooks/github-app-unfold-hq.md"
+    wellhead.dev/fields: "app_id installation_id private_key"
+    wellhead.dev/plain: "app_id installation_id"
+    wellhead.dev/verify: "github-app"
+    wellhead.dev/verify.github-app.permissions: "administration:write secrets:write"
+spec:
+  secretStoreRef: {kind: SecretStore, name: openbao}
+  target: {name: unfold-hq-app, creationPolicy: None}
+  dataFrom:
+    - extract: {key: github/unfold-hq-app}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: unfold-hq-bot-app
+  namespace: security
+  annotations:
+    config.kubernetes.io/local-config: "true"
+    wellhead.dev/origin: "provided"
+    wellhead.dev/purpose: "Renovate on unfold-hq/unfold and the release job of ploeg-hq/ploeg sign in with it. Without it neither can open a pull request there."
+    wellhead.dev/how: "GitHub, settings of the App unfold-hq-bot, installed on unfold-hq/unfold only: app_id is the App ID, installation_id the number at the end of the installation's URL, private_key a key generated under Private keys."
+    wellhead.dev/docs: "https://forgejo.webgrip.dev/webgrip/homelab-cluster/src/branch/main/docs/techdocs/docs/runbooks/github-app-unfold-hq.md"
+    wellhead.dev/fields: "app_id installation_id private_key"
+    wellhead.dev/plain: "app_id installation_id"
+    wellhead.dev/verify: "github-app"
+    wellhead.dev/verify.github-app.permissions: "contents:write pull_requests:write issues:write workflows:write"
+spec:
+  secretStoreRef: {kind: SecretStore, name: openbao}
+  target: {name: unfold-hq-bot-app, creationPolicy: None}
+  dataFrom:
+    - extract: {key: github/unfold-hq-bot-app}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: webgrip-app
+  namespace: security
+  annotations:
+    config.kubernetes.io/local-config: "true"
+    wellhead.dev/origin: "provided"
+    wellhead.dev/purpose: "The GitHub module archives repositories with it and the mirror job copies releases and registers deploy keys. Without it the GitHub mirrors go stale."
+    wellhead.dev/how: "GitHub, settings of the App webgrip-gitops, installed on the mirror repositories the runbook lists: app_id is the App ID, installation_id the number at the end of the installation's URL, private_key a key generated under Private keys."
+    wellhead.dev/docs: "https://forgejo.webgrip.dev/webgrip/homelab-cluster/src/branch/main/docs/techdocs/docs/runbooks/github-app-webgrip.md"
+    wellhead.dev/fields: "app_id installation_id private_key"
+    wellhead.dev/plain: "app_id installation_id"
+    wellhead.dev/verify: "github-app"
+    wellhead.dev/verify.github-app.permissions: "administration:write contents:write"
+spec:
+  secretStoreRef: {kind: SecretStore, name: openbao}
+  target: {name: webgrip-app, creationPolicy: None}
+  dataFrom:
+    - extract: {key: github/webgrip-app}
