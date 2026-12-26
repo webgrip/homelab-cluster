@@ -7,7 +7,7 @@ This directory configures Claude Code (claude.ai/code) for the homelab cluster. 
 | Path | Purpose |
 | --- | --- |
 | `../CLAUDE.md` | Always-loaded operating rules (kept deliberately minimal). |
-| `agents/` | Subagent: `cluster-health` (read-only audit). `renovate-trigger` now comes from the org `webgrip` plugin. |
+| `agents/` | Subagents: `cluster-health` (read-only audit) and `renovate-trigger` (runs Renovate for every project; a copy for opencode sits in `../.opencode/agents/`). |
 | `skills/` | Task recipes that load only when relevant — all of `.claude/skills/`; see each `SKILL.md` description. |
 | `commands/` | Slash commands — one per file in `.claude/commands/`. |
 | `hooks/` | Safety + validation + `session-context` hooks (see below). |
@@ -18,18 +18,16 @@ This directory configures Claude Code (claude.ai/code) for the homelab cluster. 
 
 ## Org rules and skills
 
-The org-wide rules, the secret guard and the `renovate-trigger` agent come from
-[`webgrip/agent-standards`](https://forgejo.webgrip.dev/webgrip/agent-standards) through
-`apm.yml`; APM writes them into `.claude/rules`, `.claude/skills` and `.claude/agents`.
+The org-wide rules and the secret guard come from
+[`webgrip/agent-instructions`](https://forgejo.webgrip.dev/webgrip/agent-instructions) through
+`apm.yml`; APM writes them into `.claude/rules` and `.claude/skills`.
 The former `webgrip/claude-config` plugin is archived.
 
 ## Shared skills
 
-`guard-secrets`, `product-owner`, `product-owner-contract` and `secrets-levels` are committed in
-`.claude/skills/`; APM installs them through the `webgrip/agent-standards` packages in `apm.yml`.
-Their source, [`webgrip/ai-skills`](https://forgejo.webgrip.dev/webgrip/ai-skills), is archived: it
-stays readable, so the pinned commits in `apm.lock.yaml` still resolve, and it gets no more changes.
-Skills installed user-level from it with `npx skills add` keep working and get no more updates.
+`secrets` is committed in `.claude/skills/`; APM installs it with the `core` collection in `apm.yml`.
+This repository is publicly readable, so it carries only the collections outsiders may read. The other
+Webgrip skills reach a person through the `webgrip` plugin marketplace in Claude.
 
 Operational note:
 
