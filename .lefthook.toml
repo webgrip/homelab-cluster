@@ -99,6 +99,10 @@ run = "mise exec -- bash -c 'python3 scripts/validate_synthetic_coverage.py . &&
 glob = ["kubernetes/**/*.yaml", "kubernetes/apps/security/openbao/bootstrap/eso-grants.txt", "scripts/eso_grants.py"]
 run = "mise exec -- python3 scripts/eso_grants.py ."
 
+[pre-commit.commands.lint-externalsecret-origin]
+glob = ["kubernetes/**/*.yaml"]
+run = "mise exec -- wellhead lint kubernetes"
+
 [pre-commit.commands.test-eso-grants]
 glob = ["scripts/eso_grants.py", "scripts/test-eso-grants.sh"]
 run = "mise exec -- bash scripts/test-eso-grants.sh >/dev/null"
