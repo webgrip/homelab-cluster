@@ -235,6 +235,9 @@ jobs:
             sh -ec "pip install --quiet pyyaml==6.0.3 && \
               python3 scripts/eso_grants.py /data && bash scripts/test-eso-grants.sh"
 
+      - name: Every ExternalSecret says where its value comes from (wellhead lint, with mutation)
+        run: ./scripts/check-wellhead.sh --mutation-test "$GITHUB_WORKSPACE"
+
       - name: Validate gateway-only MCP servers are reachable only through LiteLLM
         run: |
           ws="$(mktemp -d)"

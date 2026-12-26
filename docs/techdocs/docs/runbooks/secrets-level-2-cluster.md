@@ -26,10 +26,15 @@ deliberately does not.
 
 1. Write the `ExternalSecret` next to the app under `kubernetes/apps/<ns>/<app>/app/`, list it
    in that directory's `kustomization.yaml`.
-2. For an L1 value, hand the seed to a person ([L1](secrets-level-1-vault.md)). The
+2. Say where the value comes from in `wellhead.dev/` annotations
+   ([reference](https://github.com/wellhead-dev/wellhead/blob/main/docs/annotations.md)):
+   `origin` always, and for a value a person enters also `how` and `verify`. The lefthook
+   `lint-externalsecret-origin` and the `e2e` step `scripts/check-wellhead.sh` refuse an
+   ExternalSecret without them. Run it by hand with `mise exec -- wellhead lint kubernetes`.
+3. For an L1 value, hand the seed to a person ([L1](secrets-level-1-vault.md)). The
    ExternalSecret reports `SecretSyncedError` until the path exists; that is expected.
-3. Validate: `./scripts/run-flux-local-test.sh`.
-4. Commit and push; Flux applies within its interval.
+4. Validate: `./scripts/run-flux-local-test.sh`.
+5. Commit and push; Flux applies within its interval.
 
 ## Verify
 
