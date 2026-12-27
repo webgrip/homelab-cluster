@@ -315,7 +315,7 @@ class InventoryTest(unittest.TestCase):
     def give_homelab_cluster_a_delivery_chain(self):
         self.world.tags["workflows"] = ["v4.0.0-rc.1", "v3.3.1", "v3.3.0", "v3.2.0", "release-notes"]
         self.world.tags["renovate-config"] = ["v1.19.2", "v1.18.0"]
-        self.world.tags["agent-standards"] = ["v0.5.3"]
+        self.world.tags["agent-instructions"] = ["v0.5.3"]
         self.world.files.update({
             ("homelab-cluster", "renovate.json"):
                 '{"extends": ["local>webgrip/renovate-config:reviewed#v1.18.0"]}',
@@ -325,8 +325,8 @@ class InventoryTest(unittest.TestCase):
                 "  deploy:\n    uses: webgrip/workflows/.forgejo/workflows/cloudflare-deploy.yml@"
                 "0123456789abcdef0123456789abcdef01234567 # v3.2.0\n",
             ("homelab-cluster", "apm.yml"):
-                "dependencies:\n  - git: https://forgejo.webgrip.dev/webgrip/agent-standards.git\n"
-                "    path: packages/baseline\n    ref: v0.5.3\n",
+                "dependencies:\n  - git: https://forgejo.webgrip.dev/webgrip/agent-instructions.git\n"
+                "    path: collections/core\n    ref: v0.5.3\n",
         })
 
     def repository_info(self, metrics, name):
@@ -351,14 +351,14 @@ class InventoryTest(unittest.TestCase):
         self.assertEqual(info["ships"], "cloudflare")
         self.assertEqual(info["workflows"], "v3.2.0 · 2 behind")
         self.assertEqual(info["renovate_config"], "v1.18.0 · 1 behind")
-        self.assertEqual(info["agent_standards"], "v0.5.3")
+        self.assertEqual(info["agent_instructions"], "v0.5.3")
         self.assertEqual(info["semantic_release_config"], "-")
         self.assertEqual(info["workflow_calls"], "2")
         self.assertEqual(metrics[("repo_config_shared_latest", 'package="workflows",version="v3.3.1"')], 1)
         self.assertEqual(metrics[("repo_config_shared_pin_releases_behind",
                                   'package="workflows",repository="homelab-cluster"')], 2)
         self.assertEqual(metrics[("repo_config_shared_pin_releases_behind",
-                                  'package="agent-standards",repository="homelab-cluster"')], 0)
+                                  'package="agent-instructions",repository="homelab-cluster"')], 0)
         self.assertEqual(metrics[("repo_config_workflow_call",
                                   'form="reusable",repository="homelab-cluster",workflow="semantic-release"')], 1)
         self.assertEqual(metrics[("repo_config_scan_failed", 'repository="homelab-cluster"')], 0)
@@ -564,7 +564,7 @@ class InventoryTest(unittest.TestCase):
     def test_each_behind_pin_states_whether_an_update_is_on_its_way(self):
         self.world.tags["workflows"] = ["v4.0.0", "v3.5.1", "v3.4.0"]
         self.world.tags["renovate-config"] = ["v1.19.3", "v1.19.2"]
-        self.world.tags["agent-standards"] = ["v0.6.1", "v0.5.3"]
+        self.world.tags["agent-instructions"] = ["v0.6.1", "v0.5.3"]
         self.world.tags["semantic-release-config"] = ["v2.5.1", "v2.4.0"]
         image = "harbor.webgrip.dev/webgrip/semantic-release"
         for name in ("homelab-cluster", "erfbeeld", ".profile"):
@@ -574,8 +574,8 @@ class InventoryTest(unittest.TestCase):
                     "    steps:\n      - uses: https://forgejo.webgrip.dev/webgrip/workflows/.forgejo/"
                     "composite-actions/semantic-release@v3.4.0\n",
                 (name, "renovate.json"): '{"extends": ["local>webgrip/renovate-config:reviewed#v1.19.2"]}',
-                (name, "apm.yml"): "dependencies:\n  - git: https://forgejo.webgrip.dev/webgrip/agent-standards.git\n"
-                                   "    path: packages/baseline\n    ref: v0.5.3\n",
+                (name, "apm.yml"): "dependencies:\n  - git: https://forgejo.webgrip.dev/webgrip/agent-instructions.git\n"
+                                   "    path: collections/core\n    ref: v0.5.3\n",
             })
         table = ("| Package | Type | Update | Change |\n|---|---|---|---|\n"
                  "| [webgrip/workflows](https://forgejo.webgrip.dev/webgrip/workflows) | action | minor | "
@@ -587,9 +587,9 @@ class InventoryTest(unittest.TestCase):
             self.pull(18, "chore(renovate): update dependency webgrip/renovate-config ( v1.19.2 ➔ v1.19.3 )",
                       branch="renovate/webgrip-renovate-config-1.x"),
             self.pull(19, "chore(agents): update agent packages",
-                      branch="renovate/agent-package-webgrip-agent-standards",
-                      body="| Package | Update | Change |\n|---|---|---|\n| [webgrip/agent-standards]"
-                           "(https://forgejo.webgrip.dev/webgrip/agent-standards) | minor | `v0.5.3` → `v0.6.1` |\n"),
+                      branch="renovate/agent-package-webgrip-agent-instructions",
+                      body="| Package | Update | Change |\n|---|---|---|\n| [webgrip/agent-instructions]"
+                           "(https://forgejo.webgrip.dev/webgrip/agent-instructions) | minor | `v0.5.3` → `v0.6.1` |\n"),
             self.pull(20, "chore: update webgrip/workflows to v9.9.9", branch="feature/x"),
         ]
         self.world.check_states.update({f"{17:040x}": "success", f"{18:040x}": "failure", f"{19:040x}": "pending"})
@@ -607,7 +607,7 @@ class InventoryTest(unittest.TestCase):
         self.assertEqual((green["state"], green["proposed"], green["pull"]), ("pr_green", "v4.0.0", "17"))
         red = self.update(metrics, "homelab-cluster", "renovate-config")
         self.assertEqual((red["state"], red["proposed"], red["pull"]), ("pr_red", "v1.19.3", "18"))
-        pending = self.update(metrics, "homelab-cluster", "agent-standards")
+        pending = self.update(metrics, "homelab-cluster", "agent-instructions")
         self.assertEqual((pending["state"], pending["proposed"]), ("pr_pending", "v0.6.1"))
         approval = self.update(metrics, "homelab-cluster", "semantic-release-config")
         self.assertEqual((approval["state"], approval["proposed"], approval["pull"]),

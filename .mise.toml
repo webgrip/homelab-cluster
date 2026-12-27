@@ -36,7 +36,7 @@ JUST_UNSTABLE = "1"
 # unresolvable tool takes kubectl, flux, helm and the pre-commit hooks with it.
 "aqua:openbao/openbao/bao" = "2.5.5"
 "github:ModernRelay/omnigraph" = "0.11.0"
-"github:wellhead-dev/wellhead" = "0.4.1"
+"github:wellhead-dev/wellhead" = "0.5.0"
 "aqua:opentofu/opentofu" = "1.12.9"
 "aqua:helm/helm" = "4.2.4"
 "aqua:helmfile/helmfile" = "1.7.4"
@@ -64,3 +64,15 @@ JUST_UNSTABLE = "1"
 
 [hooks]
 postinstall = "lefthook install"
+
+[tasks.agents-setup]
+run = "uvx --from 'git+https://forgejo.webgrip.dev/webgrip/agent-instructions.git@v0.13.0#subdirectory=cli' agentstd setup"
+description = "Everything a developer needs once: tools, the agent files, and a diagnosis of this machine"
+
+[tasks.agents-install]
+run = "uvx --from 'git+https://forgejo.webgrip.dev/webgrip/agent-instructions.git@v0.13.0#subdirectory=cli' agentstd install"
+description = "Install the pinned agent packages and compile .apm into .claude/rules and AGENTS.md"
+
+[tasks.agents-check]
+run = "uvx --from 'git+https://forgejo.webgrip.dev/webgrip/agent-instructions.git@v0.13.0#subdirectory=cli' agentstd check"
+description = "Fail when an agent file breaks the standard"

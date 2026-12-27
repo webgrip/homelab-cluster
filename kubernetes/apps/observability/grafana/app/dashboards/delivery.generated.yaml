@@ -57,7 +57,7 @@ spec:
           "title": "Agent standard estate",
           "type": "link",
           "icon": "dashboard",
-          "url": "/d/agent-standards-estate",
+          "url": "/d/agent-instructions-estate",
           "targetBlank": false,
           "asDropdown": false,
           "includeVars": false,
@@ -165,7 +165,7 @@ spec:
         {
           "type": "stat",
           "title": "Repositories behind a shared package",
-          "description": "Repositories whose oldest pin of workflows, renovate-config, agent-standards or semantic-release-config is older than that package's newest stable release. The table below the estate says, per repository and package, whether an update pull request is on its way and whether its checks pass.",
+          "description": "Repositories whose oldest pin of workflows, renovate-config, agent-instructions or semantic-release-config is older than that package's newest stable release. The table below the estate says, per repository and package, whether an update pull request is on its way and whether its checks pass.",
           "gridPos": {
             "h": 4,
             "w": 3,
@@ -980,7 +980,7 @@ spec:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "agent_standards"
+                  "options": "agent_instructions"
                 },
                 "properties": [
                   {
@@ -1149,7 +1149,7 @@ spec:
                   "github_mirror": "GitHub mirror",
                   "renovate_gate": "Renovate gate",
                   "renovate_config": "renovate-config",
-                  "agent_standards": "agent-standards",
+                  "agent_instructions": "agent-instructions",
                   "semantic_release_config": "semantic-release-config",
                   "workflow_calls": "shared workflows called"
                 },
@@ -1164,7 +1164,7 @@ spec:
                   "ships": 7,
                   "workflows": 8,
                   "renovate_config": 9,
-                  "agent_standards": 10,
+                  "agent_instructions": 10,
                   "semantic_release_config": 11,
                   "workflow_calls": 12
                 }
@@ -1185,7 +1185,7 @@ spec:
           "targets": [
             {
               "refId": "A",
-              "expr": "max by (repository, kind, branching, core, github_mirror, renovate_gate, releases, ships, workflows, renovate_config, agent_standards, semantic_release_config, workflow_calls) ((last_over_time(repo_config_repository_info{job=\"repo-config-inventory\"}[2h]) and (tlast_over_time(repo_config_repository_info{job=\"repo-config-inventory\"}[2h]) > scalar(max(tlast_over_time(repo_config_inventory_last_success_timestamp_seconds{job=\"repo-config-inventory\"}[2h]))) - 900)))",
+              "expr": "max by (repository, kind, branching, core, github_mirror, renovate_gate, releases, ships, workflows, renovate_config, agent_instructions, semantic_release_config, workflow_calls) ((last_over_time(repo_config_repository_info{job=\"repo-config-inventory\"}[2h]) and (tlast_over_time(repo_config_repository_info{job=\"repo-config-inventory\"}[2h]) > scalar(max(tlast_over_time(repo_config_inventory_last_success_timestamp_seconds{job=\"repo-config-inventory\"}[2h]))) - 900)))",
               "datasource": {
                 "type": "prometheus",
                 "uid": "prometheus"
@@ -2002,7 +2002,7 @@ spec:
             {
               "type": "table",
               "title": "Renovate pull requests per upstream, last 30 days",
-              "description": "Each release of a shared package reaches its consumers as one Renovate pull request per repository, and each runs that repository's full CI. This counts that fan-out: pull requests Renovate opened per upstream (taken from the title), in how many repositories, how many merged, and how long they took. webgrip dependencies is the grouped first-party branch; renovate-config and agent-standards bumps get a branch of their own on purpose (see the doc). Closed unmerged usually means superseded by a newer release before the old one merged.",
+              "description": "Each release of a shared package reaches its consumers as one Renovate pull request per repository, and each runs that repository's full CI. This counts that fan-out: pull requests Renovate opened per upstream (taken from the title), in how many repositories, how many merged, and how long they took. webgrip dependencies is the grouped first-party branch; renovate-config and agent-instructions bumps get a branch of their own on purpose (see the doc). Closed unmerged usually means superseded by a newer release before the old one merged.",
               "gridPos": {
                 "h": 9,
                 "w": 24,
@@ -2591,7 +2591,7 @@ spec:
                   "editorMode": "code",
                   "format": "table",
                   "rawQuery": true,
-                  "rawSql": "WITH proposals AS ( SELECT DISTINCT i.id, r.name AS consumer, i.created_unix AS opened, CASE WHEN m[1] LIKE '%semantic-release%' THEN 'semantic-release-config' ELSE regexp_replace(m[1], '^.*/', '') END AS package, 'v' || m[2] AS version FROM issue i JOIN repository r ON r.id = i.repo_id JOIN \"user\" u ON u.id = i.poster_id CROSS JOIN LATERAL regexp_matches(i.content, '\\[((?:@|harbor\\.webgrip\\.dev/)?webgrip/(?:workflows|renovate-config|agent-standards|semantic-release[a-z-]*))\\]\\([^)]*\\)\\s*\\|(?:[^|`]*\\|){1,2}\\s*`[^`]*`\\s*→\\s*`v?([0-9]+\\.[0-9]+\\.[0-9]+)`', 'g') AS m WHERE i.is_pull AND u.lower_name LIKE 'renovate%' AND i.created_unix > extract(epoch FROM now() - interval '30 days') AND r.owner_name = 'webgrip' AND NOT r.is_archived AND NOT r.is_mirror ) SELECT p.package, count(*) AS pull_requests, count(DISTINCT p.consumer) AS repositories, percentile_cont(0.5) WITHIN GROUP (ORDER BY p.opened - rl.created_unix) AS median, percentile_cont(0.5) WITHIN GROUP (ORDER BY p.opened - rl.created_unix) FILTER (WHERE rl.created_unix > extract(epoch FROM now() - interval '7 days')) AS median_week, percentile_cont(0.9) WITHIN GROUP (ORDER BY p.opened - rl.created_unix) AS p90 FROM proposals p JOIN repository src ON src.owner_name = 'webgrip' AND src.name = p.package JOIN release rl ON rl.repo_id = src.id AND rl.tag_name = p.version AND NOT rl.is_draft WHERE p.opened >= rl.created_unix GROUP BY p.package"
+                  "rawSql": "WITH proposals AS ( SELECT DISTINCT i.id, r.name AS consumer, i.created_unix AS opened, CASE WHEN m[1] LIKE '%semantic-release%' THEN 'semantic-release-config' ELSE regexp_replace(m[1], '^.*/', '') END AS package, 'v' || m[2] AS version FROM issue i JOIN repository r ON r.id = i.repo_id JOIN \"user\" u ON u.id = i.poster_id CROSS JOIN LATERAL regexp_matches(i.content, '\\[((?:@|harbor\\.webgrip\\.dev/)?webgrip/(?:workflows|renovate-config|agent-instructions|semantic-release[a-z-]*))\\]\\([^)]*\\)\\s*\\|(?:[^|`]*\\|){1,2}\\s*`[^`]*`\\s*→\\s*`v?([0-9]+\\.[0-9]+\\.[0-9]+)`', 'g') AS m WHERE i.is_pull AND u.lower_name LIKE 'renovate%' AND i.created_unix > extract(epoch FROM now() - interval '30 days') AND r.owner_name = 'webgrip' AND NOT r.is_archived AND NOT r.is_mirror ) SELECT p.package, count(*) AS pull_requests, count(DISTINCT p.consumer) AS repositories, percentile_cont(0.5) WITHIN GROUP (ORDER BY p.opened - rl.created_unix) AS median, percentile_cont(0.5) WITHIN GROUP (ORDER BY p.opened - rl.created_unix) FILTER (WHERE rl.created_unix > extract(epoch FROM now() - interval '7 days')) AS median_week, percentile_cont(0.9) WITHIN GROUP (ORDER BY p.opened - rl.created_unix) AS p90 FROM proposals p JOIN repository src ON src.owner_name = 'webgrip' AND src.name = p.package JOIN release rl ON rl.repo_id = src.id AND rl.tag_name = p.version AND NOT rl.is_draft WHERE p.opened >= rl.created_unix GROUP BY p.package"
                 }
               ],
               "id": 22

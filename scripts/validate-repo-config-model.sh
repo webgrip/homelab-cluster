@@ -182,7 +182,7 @@ def branch_rule(name, branch):
 
 review_guards = ("dismiss_stale_approvals", "block_on_rejected_reviews", "block_on_outdated_branch")
 required_check_events = ("(pull_request)", "(pull_request_target)")
-repositories_adr_0083_named_core = {"agent-standards", "workflows", "renovate-config", "homelab-cluster", "unfold-cluster"}
+repositories_adr_0083_named_core = {"agent-instructions", "workflows", "renovate-config", "homelab-cluster", "unfold-cluster"}
 for name, repo in sorted(repos.items()):
     if repo["forge"] != "forgejo" or forgejo_archived(repo):
         continue
