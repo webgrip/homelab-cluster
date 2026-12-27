@@ -13,9 +13,7 @@ spec:
     - name: blackbox.unfold-watchdog
       rules:
         - alert: UnfoldAlertingSilent
-          expr: |
-            max(probe_success{endpoint="unfold-watchdog"}) == 0
-            and on () max(max_over_time(probe_success{endpoint="unfold-watchdog"}[7d])) == 1
+          expr: max(probe_success{endpoint="unfold-watchdog"}) == 0
           for: 15m
           labels:
             severity: critical
@@ -26,10 +24,10 @@ spec:
             summary: "Unfold's own alerting has gone silent (seen from the homelab)"
             description: |
               What's happening:
-              - For 15 minutes the homelab has not found Unfold's always-firing Watchdog alert in Unfold's VictoriaMetrics, after finding it at least once in the last 7 days.
+              - For 15 minutes Unfold's always-firing Watchdog alert was missing from its VictoriaMetrics, or its Alertmanager received no alerts, or the homelab could not ask.
 
               Impact/risk:
-              - Unfold evaluates and sends its own alerts; if its vmalert, Alertmanager or VictoriaMetrics stopped, nothing on Unfold pages. The off-site dead-man's switch should page too.
+              - Unfold evaluates and sends its own alerts; if its vmalert, Alertmanager or VictoriaMetrics stopped, nothing on Unfold pages.
 
               Likely causes:
               - vmalert-metrics, alertmanager or vmsingle on Unfold is down
@@ -38,6 +36,6 @@ spec:
 
               First actions:
               - probe_success{endpoint="unfold-watchdog"} and the blackbox debug output for the target
-              - Explore the "VictoriaMetrics (Unfold)" datasource: ALERTS{alertname="Watchdog"}
+              - Explore the "VictoriaMetrics (Unfold)" datasource: ALERTS{alertname="Watchdog"}, then sum(increase(alertmanager_alerts_received_total{cluster="unfold"}[5m]))
               - On Unfold: kubectl -n observability get pods
             runbook_url: "https://forgejo.webgrip.dev/webgrip/unfold-cluster/src/branch/main/docs/runbooks/observability.md#watchdog"
