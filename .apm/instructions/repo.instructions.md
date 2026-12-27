@@ -31,7 +31,7 @@ all agents, not just Claude; `CLAUDE.md` is a symlink to this file.
 ## Where things are
 
 - **Task recipes → skills** (auto-load when relevant; full set in `.claude/skills/`): `add-app`, `external-secrets`, `cnpg-database`, `talos`, `longhorn`, `victoriametrics`, `workload-placement`, `network-policy`, and more — trust the skill descriptions over this list.
-- **Debug/health → `cluster-health` subagent**; trigger Renovate → `renovate-trigger` subagent.
+- **Debug/health → `cluster-health` subagent**; trigger Renovate → `renovate-debug` skill.
 - **Live cluster (read-only) → MCP** (in-cluster, Flux-managed, connect over HTTP; committed `.mcp.json`): `grafana` (PromQL→VictoriaMetrics; its Loki tools only reach grace-period history; traces are VictoriaTraces via the Jaeger datasource, not the MCP Tempo tools) + `victorialogs` (LogsQL log queries) + `kubernetes` (read-only, no `pods/log`, no Secrets) — these three only through LiteLLM's gateway with an `observability`-group key (`LITELLM_MCP_KEY`) + `opencost` (cost/efficiency, LAN) + `vikunja` (task CRUD — the one **write-capable** MCP, NOT in `.mcp.json`: reached through LiteLLM's gateway with a `board`-group key; **the roadmap board lives there**, ADR-0043). See `.claude/README.md`.
 - **Safety is enforced** by hooks + permissions in `.claude/` (block SOPS edits, plaintext secrets, destructive cluster commands; validate manifests on edit).
 - **Deep docs → `docs/techdocs/docs/`** (+ `runbooks/`). Endpoints: API VIP `10.0.0.25`, envoy-internal `10.0.0.27` (LAN), envoy-external `10.0.0.28` (public), k8s-gateway `10.0.0.26`, Garage S3 `10.0.0.110:3900`. Hostnames template as `<app>.${SECRET_DOMAIN}` (literal is SOPS-encrypted; docs disagree — don't hardcode it).
@@ -48,14 +48,14 @@ roadmap file in git — see
   `ready` label = meets the Definition of Ready (actionable as-is); `needs-refinement` = do not
   start, refine first.
 - **Everything board-related** — conventions, Definition-of-Ready refinement, prioritization/top-up,
-  and the agent claim/completion protocols — is the `product-owner` skill in
-  `.claude/skills/`, which APM installs through agent-standards' `packages/board`. It reads the
-  contract below.
+  and the agent claim/completion protocols — is the `product-owner` skill from
+  the `product` collection of [`webgrip/agent-instructions`](https://forgejo.webgrip.dev/webgrip/agent-instructions),
+  installed user-level. It reads the contract below.
 - **Completing**: `task_complete` + a closing comment citing the commit/evidence — never claim
   done without the verification the ticket's own Verification section names.
 
 ## Board
 
 The board contract for this repository (Vikunja project, labels, MCP gotchas) is in
-[`.agents/contracts/product-owner.md`](https://forgejo.webgrip.dev/webgrip/homelab-cluster/src/branch/main/.agents/contracts/product-owner.md). The product-owner-contract skill reads it; read it
+[`.agents/contracts/product-owner.md`](https://forgejo.webgrip.dev/webgrip/homelab-cluster/src/branch/main/.agents/contracts/product-owner.md). The `product-owner` skill reads it; read it
 before any board write.

@@ -25,7 +25,7 @@ silent branch failure; soak (`renovate/stability-days`) does not eat clicks.
 ## Force a run (one project, right job)
 
 Without `job=` only the gitops job's projects schedule — the Forgejo job needs explicit addressing.
-Prefer the `renovate-trigger` agent; raw form (token: `renovate-webhook-auth` secret):
+Post to the operator webhook (token: `renovate-webhook-auth` secret):
 
 ```
 POST http://renovate-operator.renovate.svc:8082/webhook/v1/schedule?job=<renovatejob>&namespace=renovate&project=<owner%2Frepo>

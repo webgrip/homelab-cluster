@@ -21,7 +21,7 @@ CONTROL_COLOURS = {"under control": GREEN, "opted out": NEUTRAL, "parked": AMBER
                    "no renovate": VERMILLION, "not scheduled": VERMILLION, "no dashboard": VERMILLION,
                    "renovate errors": VERMILLION, "unread": VERMILLION}
 OLD_RELEASE_PATH = "monorepo (old path)"
-SHARED_DEPENDENCY = r"(?:@|harbor\.webgrip\.dev/)?webgrip/(?:workflows|renovate-config|agent-standards|semantic-release[a-z-]*)"
+SHARED_DEPENDENCY = r"(?:@|harbor\.webgrip\.dev/)?webgrip/(?:workflows|renovate-config|agent-instructions|semantic-release[a-z-]*)"
 UPDATE_ROW = (r"\[(" + SHARED_DEPENDENCY + r")\]\([^)]*\)\s*\|(?:[^|`]*\|){1,2}\s*`[^`]*`\s*→\s*`v?([0-9]+\.[0-9]+\.[0-9]+)`")
 UPDATE_STATES = {
     "pr_green": ("PR open, checks green", GREEN),
@@ -92,7 +92,7 @@ def behind_on_shared():
         "Repositories behind a shared package",
         f"count(count by (repository) ({fresh('repo_config_shared_pin_releases_behind')} > 0))",
         decimals=0, fixed_color=NEUTRAL, no_value="0",
-        desc="Repositories whose oldest pin of workflows, renovate-config, agent-standards or "
+        desc="Repositories whose oldest pin of workflows, renovate-config, agent-instructions or "
              "semantic-release-config is older than that package's newest stable release. The table below the "
              "estate says, per repository and package, whether an update pull request is on its way and whether "
              "its checks pass.")
@@ -143,14 +143,14 @@ def ci_queue():
 
 
 ESTATE_COLUMNS = ["repository", "kind", "branching", "core", "github_mirror", "renovate_gate", "releases", "ships",
-                  "workflows", "renovate_config", "agent_standards", "semantic_release_config", "workflow_calls"]
+                  "workflows", "renovate_config", "agent_instructions", "semantic_release_config", "workflow_calls"]
 
 
 def estate():
     behind = [{"type": "regex", "options": {"pattern": ".*behind$", "result": {"color": AMBER}}},
               {"type": "regex", "options": {"pattern": "^unversioned.*", "result": {"color": VERMILLION}}}]
     pins = [col(name, colour_text=True, mappings=behind) for name in
-            ("workflows", "renovate_config", "agent_standards", "semantic_release_config")]
+            ("workflows", "renovate_config", "agent_instructions", "semantic_release_config")]
     kinds = [{"type": "value", "options": {"unmodelled": {"color": AMBER}, "unset": {"color": AMBER}}}]
     styles = [{"type": "value", "options": {OLD_RELEASE_PATH: {"color": AMBER}}}]
     gates = [{"type": "value", "options": {"none": {"color": AMBER}}}]
@@ -160,7 +160,7 @@ def estate():
                 instant=True, fmt="table")],
         hide=["Value"], order=ESTATE_COLUMNS, sort_field="repository", sort_desc=False,
         rename={"github_mirror": "GitHub mirror", "renovate_gate": "Renovate gate",
-                "renovate_config": "renovate-config", "agent_standards": "agent-standards",
+                "renovate_config": "renovate-config", "agent_instructions": "agent-instructions",
                 "semantic_release_config": "semantic-release-config", "workflow_calls": "shared workflows called"},
         overrides=[*pins, col("kind", colour_text=True, mappings=kinds),
                    col("Renovate gate", colour_text=True, mappings=gates),
@@ -356,7 +356,7 @@ def fan_out():
         desc="Each release of a shared package reaches its consumers as one Renovate pull request per repository, "
              "and each runs that repository's full CI. This counts that fan-out: pull requests Renovate opened "
              "per upstream (taken from the title), in how many repositories, how many merged, and how long they "
-             "took. webgrip dependencies is the grouped first-party branch; renovate-config and agent-standards "
+             "took. webgrip dependencies is the grouped first-party branch; renovate-config and agent-instructions "
              "bumps get a branch of their own on purpose (see the doc). Closed unmerged usually means superseded "
              "by a newer release before the old one merged.")
 
@@ -539,7 +539,7 @@ def release_to_pull_request():
 
 
 LINKS = [link("Forgejo CI", "/d/forgejo-ci"), link("Renovate operator", "/d/platform-renovate-operator"),
-         link("Agent standard estate", "/d/agent-standards-estate"), link("Today", "/d/today"), doc_link("Delivery estate", DOC), tag_links(["board"], "Boards")]
+         link("Agent standard estate", "/d/agent-instructions-estate"), link("Today", "/d/today"), doc_link("Delivery estate", DOC), tag_links(["board"], "Boards")]
 
 
 def desk():

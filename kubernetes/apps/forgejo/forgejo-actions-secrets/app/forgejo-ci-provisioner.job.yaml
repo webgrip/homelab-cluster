@@ -109,7 +109,7 @@ spec:
 
               rtok="$(kubectl -n "$NAMESPACE" get secret "$ROLLOUT_TOKEN_SECRET" -o jsonpath='{.data.FORGEJO_TOKEN}' 2>/dev/null | base64 -d 2>/dev/null || true)"
               if [ -n "$rtok" ] && curl -fsS -o /dev/null -H "Authorization: token $rtok" "$api/orgs/${ORG}/repos?limit=1" \
-                 && curl -fsS -o /dev/null -H "Authorization: token $rtok" "$api/repos/${ORG}/agent-standards"; then
+                 && curl -fsS -o /dev/null -H "Authorization: token $rtok" "$api/repos/${ORG}/${SKILLS_REPO}"; then
                 echo "existing rollout token still valid — no change"
               else
                 echo "minting a fresh rollout token"
