@@ -18,7 +18,7 @@ MODEL_FIELD = re.compile(r"^    (?P<field>[a-z_]+):\s*(?P<value>.*?)\s*$")
 MODEL_SETTING = re.compile(r"^      (?P<field>[a-z_]+):\s*(?P<value>.*?)\s*$")
 MODEL_FACTS = ("forge", "kind", "staged", "core", "mirror_of")
 
-SHARED_PACKAGES = ("workflows", "renovate-config", "agent-standards", "semantic-release-config")
+SHARED_PACKAGES = ("workflows", "renovate-config", "agent-instructions", "semantic-release-config")
 UNVERSIONED = "unversioned"
 TAG_PAGES = 10
 WORKFLOW_DIRECTORIES = (".forgejo/workflows", ".github/workflows")
@@ -43,10 +43,10 @@ RELEASE_IMAGE_PIN = re.compile(
     r"(?:^|\s)(?:image|toolchain-image|container)[ \t]*:[ \t]*[\"']?"
     r"harbor\.webgrip\.dev/webgrip/semantic-release:v?(?P<version>\d+\.\d+\.\d+)(?![\w.-])", re.M)
 FIRST_CONFIG_RELEASE = (1, 0, 0)
-AGENT_STANDARDS_PIN = re.compile(
-    r"git:\s*https://forgejo\.webgrip\.dev/webgrip/agent-standards(?:\.git)?\s*\n\s*path:\s*\S+\s*\n"
+AGENT_INSTRUCTIONS_PIN = re.compile(
+    r"git:\s*https://forgejo\.webgrip\.dev/webgrip/agent-instructions(?:\.git)?\s*\n\s*path:\s*\S+\s*\n"
     r"\s*ref:\s*(?P<version>v\d+\.\d+\.\d+)"
-    r"|agent-standards\.git@(?P<cli>v\d+\.\d+\.\d+)#subdirectory=cli")
+    r"|agent-instructions\.git@(?P<cli>v\d+\.\d+\.\d+)#subdirectory=cli")
 RELEASE_CONFIG_PIN = re.compile(r'"@webgrip/semantic-release-config"\s*:\s*"[\^~=]?(?P<version>\d+\.\d+\.\d+)"')
 SHIPS_BY_CALL = {
     "cloudflare-deploy": "cloudflare",
@@ -89,7 +89,7 @@ RENOVATE_BRANCH = "renovate/"
 DEPENDENCY_PACKAGES = {
     "webgrip/workflows": "workflows",
     "webgrip/renovate-config": "renovate-config",
-    "webgrip/agent-standards": "agent-standards",
+    "webgrip/agent-instructions": "agent-instructions",
     "@webgrip/semantic-release-config": "semantic-release-config",
     "harbor.webgrip.dev/webgrip/semantic-release": "semantic-release-config",
 }
@@ -452,13 +452,13 @@ def scan_repository(forgejo, name):
     renovate = renovate_reading(renovate_text)
     workflows = workflow_reading(workflow_texts)
     agent_pins = {match.group("version") or match.group("cli")
-                  for text in agent_texts for match in AGENT_STANDARDS_PIN.finditer(text)}
+                  for text in agent_texts for match in AGENT_INSTRUCTIONS_PIN.finditer(text)}
     release_config_pins = {normalise(match.group("version")) for match in RELEASE_CONFIG_PIN.finditer(package_text)}
     release_config_pins |= workflows["image_pins"]
     pins = {
         "workflows": workflows["pins"],
         "renovate-config": renovate["pins"],
-        "agent-standards": agent_pins,
+        "agent-instructions": agent_pins,
         "semantic-release-config": release_config_pins,
     }
     return {

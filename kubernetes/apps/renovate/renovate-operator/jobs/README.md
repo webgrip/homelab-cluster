@@ -121,7 +121,7 @@ re-sets the embedded bearer). The hook needs **repo admin** to create/update (sa
 
 The `webgrip-forgejo` job runs on `33 * * * *`, and a full pass over its ~20 projects takes well over
 an hour at `parallelism: 1`. A release of shared tooling (`webgrip/workflows`,
-`webgrip/semantic-release-config`, `webgrip/renovate-config`, `webgrip/agent-standards`) would wait
+`webgrip/semantic-release-config`, `webgrip/renovate-config`, `webgrip/agent-instructions`) would wait
 for that queue. Instead, each of those repositories calls the `renovate-trigger` composite action of
 `webgrip/workflows` after a release, which schedules the consumers through the operator's schedule
 webhook:
@@ -142,7 +142,7 @@ What the operator (5.2.0, `src/webhook/server.go` and `resolver.go`) does with i
 - A match sets the project to `scheduled` at priority 1 and answers `200`; the queue then runs it
   like any other project.
 
-Targeting: almost every repository consumes `webgrip/workflows` and `webgrip/agent-standards`, so the
+Targeting: almost every repository consumes `webgrip/workflows` and `webgrip/agent-instructions`, so the
 action schedules every non-archived, non-mirror repository of the organisation with the `renovate`
 topic (the same selector as `discoverTopics`), except the releasing repository. Each project run is
 one executor pod writing about 1 GB to disk; a release therefore costs one extra pass, mostly
@@ -156,7 +156,7 @@ secret (ADR-0055 L3):
    reads OpenBao `renovate/webhook-auth` property `token` and keeps its first comma-separated entry.
    `eso-grants.txt` grants `forgejo read renovate/webhook-auth`.
 2. The `forgejo-actions-secrets` CronJob publishes it to the repositories `SECRET_REPOS` names for
-   `RENOVATE_WEBHOOK_TOKEN`: agent-standards, renovate-config, semantic-release-config and workflows.
+   `RENOVATE_WEBHOOK_TOKEN`: agent-instructions, renovate-config, semantic-release-config and workflows.
    There is no verify call: the operator has no endpoint that checks a token without scheduling a
    run, so a stale token shows up as a `::warning::` in the next release run instead.
 3. NetworkPolicy `forgejo-runner-allow-renovate-webhook` (`kubernetes/apps/forgejo/networkpolicy.yaml`)

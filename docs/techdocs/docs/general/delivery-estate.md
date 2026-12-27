@@ -28,7 +28,7 @@ repository's default branch:
 | `renovate.json` (or `.json5`, `.renovaterc`, `.renovaterc.json`, `.renovaterc.json5`, and `.forgejo/` or `.github/` copies of `renovate.json` and `renovate.json5`: the list the model schema allows) | the Renovate gate (the `reviewed` or `unattended` preset it extends) and the `renovate-config` pin |
 | `.forgejo/workflows/*.yml`, `.github/workflows/*.yml` | the `webgrip/workflows` pin of each reusable workflow and composite action call, which ones it calls, how it releases, what it publishes, and the `harbor.webgrip.dev/webgrip/semantic-release:<version>` toolchain image it runs in |
 | `<path>/action.yml` of each local action a workflow calls (`uses: ./<path>`) | read as if its steps were in the workflow, so a release that runs inside a repository's own action still counts |
-| `apm.yml`, `mise.toml` | the `agent-standards` pin |
+| `apm.yml`, `mise.toml` | the `agent-instructions` pin |
 | `package.json` | the `@webgrip/semantic-release-config` pin |
 
 Every active repository's Dependency Dashboard issue is read once per scan: the open issue whose
@@ -48,7 +48,7 @@ repositories carrying the `renovate` topic.
 
 | Series | Labels | Value |
 | --- | --- | --- |
-| `repo_config_repository_info` | `repository`, `kind`, `branching`, `core`, `github_mirror`, `renovate_gate`, `releases`, `ships`, `workflows`, `renovate_config`, `agent_standards`, `semantic_release_config`, `workflow_calls` | 1 |
+| `repo_config_repository_info` | `repository`, `kind`, `branching`, `core`, `github_mirror`, `renovate_gate`, `releases`, `ships`, `workflows`, `renovate_config`, `agent_instructions`, `semantic_release_config`, `workflow_calls` | 1 |
 | `repo_config_shared_latest` | `package`, `version` | 1 |
 | `repo_config_shared_pin_releases_behind` | `repository`, `package` | stable releases newer than the oldest pin |
 | `repo_config_shared_pin_unversioned` | `repository`, `package` | 1 when a pin has no version Renovate can read |
@@ -66,9 +66,12 @@ The pin labels on `repo_config_repository_info` carry every version found, so a 
 a new series. The board only reads series from the inventory's latest push, so a bump never shows
 twice.
 
-`AgentStandardsPinBehindForADay` warns when a repository's agent-standards pin stays behind for 24
-hours without a break: the gates open that bump without a dashboard tick and merge it on green, so a
-day behind means a pull request waits for an approval or a check, or the repository extends no gate.
+`AgentInstructionsPinBehindForADay` warns when a repository's agent-instructions pin stays behind for
+24 hours without a break. Renovate has no credential for that private repository, so its preset
+leaves the pin alone. The *Propose the standard* workflow in agent-instructions opens the bump, for
+the repositories someone names when starting it. A day behind means nobody started it, or its pull
+request waits for a person, an approval or a check. That pull request comes from a
+`chore/agent-standard-v*` branch, so the table below reads such a pin as `no_pr`.
 agent-instructions' own daily estate report reads the same organisation with this inventory's
 read-only token, published to that one repository as `WEBGRIP_INVENTORY_TOKEN`.
 
@@ -136,8 +139,8 @@ package whose pin is behind the newest stable release. The inventory reads the r
 pull requests and keeps the Renovate ones (head branch `renovate/…`). From each it reads which shared
 package it moves and to which version: first from the version table Renovate writes in the
 description (``| [webgrip/workflows](…) | … | `v3.4.0` → `v3.5.1` |``), else from the title
-(`update dependency webgrip/agent-standards ( v0.5.3 ➔ v0.6.1 )`, `… to v4.0.0`). It knows these
-dependency names: `webgrip/workflows`, `webgrip/renovate-config`, `webgrip/agent-standards`,
+(`update dependency webgrip/agent-instructions ( v0.5.3 ➔ v0.6.1 )`, `… to v4.0.0`). It knows these
+dependency names: `webgrip/workflows`, `webgrip/renovate-config`, `webgrip/agent-instructions`,
 `@webgrip/semantic-release-config` and `harbor.webgrip.dev/webgrip/semantic-release`. When several
 pull requests move the same package (a `3.x` and a `4.x` branch), the one to the newest version
 counts.
@@ -179,7 +182,7 @@ Three of them do not share a branch on purpose:
 | --- | --- | --- |
 | `renovate/webgrip` (*webgrip dependencies*) | minor, patch and digest updates of everything webgrip publishes: `webgrip/workflows`, `@webgrip/*`, Harbor and GHCR images | this is the one grouped first-party pull request; Renovate titles it after the dependency when only one is in it |
 | `renovate/webgrip-renovate-config-*` | the `renovate-config` preset pin | a preset bump changes how Renovate treats the repository, not what it ships: it lands as `chore(renovate)`, cuts no release, is never digest-pinned and merges itself even where the gate holds everything else |
-| `renovate/agent-package-*` | one agent package (`agent-standards`, …) | the bump runs `agentstd install` as a post-upgrade task, and Renovate takes a branch's task from its first update, so each package needs a branch of its own to install with its own tag |
+| `renovate/agent-package-*` | one agent package (`agent-instructions`, once Renovate can read it) | the bump runs `agentstd install` as a post-upgrade task, and Renovate takes a branch's task from its first update, so each package needs a branch of its own to install with its own tag |
 
 Majors of webgrip packages open their own pull request and wait for a person. Third-party updates go
 to their own group (`all non-major dependencies`) under the repository's gate. The rules live in
