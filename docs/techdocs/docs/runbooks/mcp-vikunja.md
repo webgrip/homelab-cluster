@@ -2,7 +2,7 @@
 
 Instance operations for the `vikunja` MCP server. The product-owner *role* (conventions, DoR,
 refinement, prioritization) is the `product-owner` skill in
-`.claude/skills/`, installed by APM through agent-standards' `packages/board`; the board contract lives in [AGENTS.md](https://github.com/webgrip/homelab-cluster/blob/main/AGENTS.md).
+`.claude/skills/`, installed by APM through agent-instructions' `collections/board`; the board contract lives in [AGENTS.md](https://github.com/webgrip/homelab-cluster/blob/main/AGENTS.md).
 
 ## Bridge internals
 
