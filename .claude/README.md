@@ -7,7 +7,7 @@ This directory configures Claude Code (claude.ai/code) for the homelab cluster. 
 | Path | Purpose |
 | --- | --- |
 | `../CLAUDE.md` | Always-loaded operating rules (kept deliberately minimal). |
-| `agents/` | Subagent: `cluster-health` (read-only audit). `renovate-trigger` now comes from the org `webgrip` plugin. |
+| `agents/` | Subagent: `cluster-health` (read-only audit). |
 | `skills/` | Task recipes that load only when relevant — all of `.claude/skills/`; see each `SKILL.md` description. |
 | `commands/` | Slash commands — one per file in `.claude/commands/`. |
 | `hooks/` | Safety + validation + `session-context` hooks (see below). |
@@ -18,18 +18,18 @@ This directory configures Claude Code (claude.ai/code) for the homelab cluster. 
 
 ## Org rules and skills
 
-The org-wide rules, the secret guard and the `renovate-trigger` agent come from
-[`webgrip/agent-standards`](https://forgejo.webgrip.dev/webgrip/agent-standards) through
-`apm.yml`; APM writes them into `.claude/rules`, `.claude/skills` and `.claude/agents`.
+The org-wide rules, the `secrets` skill and its secret guard come from
+[`webgrip/agent-instructions`](https://forgejo.webgrip.dev/webgrip/agent-instructions) through
+`apm.yml`; APM writes them into `.claude/rules`, `.claude/skills` and `.claude/hooks`.
 The former `webgrip/claude-config` plugin is archived.
 
 ## Shared skills
 
-`guard-secrets`, `product-owner`, `product-owner-contract` and `secrets-levels` are committed in
-`.claude/skills/`; APM installs them through the `webgrip/agent-standards` packages in `apm.yml`.
-Their source, [`webgrip/ai-skills`](https://forgejo.webgrip.dev/webgrip/ai-skills), is archived: it
-stays readable, so the pinned commits in `apm.lock.yaml` still resolve, and it gets no more changes.
-Skills installed user-level from it with `npx skills add` keep working and get no more updates.
+The `secrets` skill replaces `guard-secrets` and `secrets-levels`. `product-owner` is in the `product`
+collection of agent-instructions, which a person installs user-level; this repository does not carry
+it. The former source of all four, [`webgrip/ai-skills`](https://forgejo.webgrip.dev/webgrip/ai-skills),
+is archived. Skills installed user-level from it with `npx skills add` keep working and get no more
+updates.
 
 Operational note:
 
