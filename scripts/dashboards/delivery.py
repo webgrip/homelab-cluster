@@ -285,7 +285,8 @@ def queue_table():
         desc="Every open pull request in the organisation and what it is waiting on: red checks (fix or close), "
              "checks running, no checks ran (the repository runs no CI on pull requests, so a person must judge "
              "it), automerge due (Renovate merges it on its next run), approved but not merged, or waiting for "
-             "review. Core repositories need a second person's approval (ADR-0083). Click a title to open it.")
+             "review. Core repositories other than homelab-cluster and agent-instructions need a second person's "
+             "approval (ADR-0083). Click a title to open it.")
 
 
 def pile_up():
