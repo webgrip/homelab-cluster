@@ -194,6 +194,16 @@ data:
           output_cost_per_token_above_272k_tokens: 0.000015
           cache_read_input_token_cost_above_272k_tokens: 0.0000002
           supports_function_calling: true
+      - model_name: gpt-image-2-6-sunburst
+        litellm_params:
+          model: openai/gpt-image-2.6-sunburst
+          api_key: os.environ/OPENAI_API_KEY
+        model_info:
+          mode: image_generation
+          input_cost_per_token: 0.000005
+          input_cost_per_image_token: 0.000008
+          output_cost_per_image_token: 0.00003
+          supported_endpoints: ["/v1/images/edits"]
       - model_name: gemini-3-8-flash
         litellm_params:
           model: gemini/gemini-3.8-flash
@@ -461,6 +471,7 @@ data:
         - claude-sonnet-4-6: ["fireworks-deepseek-v4p1-flash"]
         - claude-sonnet-4-5: ["fireworks-deepseek-v4p1-flash"]
         - claude-haiku-4-5: ["fireworks-deepseek-v4p1-flash"]
+        - gpt-image-2-6-sunburst: []
         - chat-default: ["fireworks-gpt-oss-120b"]
         - fireworks-nemotron-lightning: ["fireworks-gpt-oss-120b"]
         - fireworks-minimax-m3: ["fireworks-gpt-oss-120b"]
