@@ -368,6 +368,20 @@ locals {
       passkey_required = true
       adopt            = false
     }
+    huis = {
+      provider_name = "huis-oidc"
+      app_name      = "Huis"
+      description   = "3D floor plan, photos and measurements of a person's own houses."
+      launch_url    = "https://plattegrond-proef.ryan-69c.workers.dev/huizen/"
+      client_id     = "huis"
+      client_secret = null
+      client_type   = "public"
+      signing_key   = true
+      grant_types   = ["authorization_code"]
+      redirects     = [{ matching_mode = "strict", url = "https://plattegrond-proef.ryan-69c.workers.dev/inloggen/terug" }]
+      extra_scopes  = []
+      adopt         = false
+    }
     cluster-dashboards = {
       provider_name = "cluster-dashboards-oidc"
       app_name      = "Cluster dashboards"
