@@ -84,3 +84,4 @@ Decisions carried over from pull request #934, 2026-10-27, by Ryan Grippeling:
 - 2026-10-31 — amended by [ADR-0088](adr-0088-one-branch-every-merge-releases-and-environments-promote-the-artifact.md):
   `staged: true` is retired as repositories move to artifact promotion, and a repository states its
   release layout (`single`, `trains`, `upstream`) next to its kind.
+- 2026-12-27 — point 7 has one exception, with the [ADR-0083](adr-0083-nobody-pushes-to-main-and-core-repositories-need-a-second-person.md) amendment of that date: `main` of homelab-cluster and agent-instructions sets `required_approvals: 0`, as long as it requires a check.

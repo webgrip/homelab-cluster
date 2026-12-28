@@ -110,7 +110,7 @@ for name, repo in sorted(repos.items()):
         if carried:
             errors.append(f"{name}: archived, so {', '.join(carried)} would never apply; an archived repository is on baseline")
     if repo.get("core") and "writer" in repo:
-        errors.append(f"{name}: a core repository needs a second person on every change, so no account writes its main directly")
+        errors.append(f"{name}: every change to a core repository goes through a pull request, so no account writes its main directly")
     if active_source and "kind" not in repo:
         errors.append(
             f"{name}: an active repository must state its kind (service, image-set, package, site, config or none;"
@@ -182,6 +182,7 @@ def branch_rule(name, branch):
 
 review_guards = ("dismiss_stale_approvals", "block_on_rejected_reviews", "block_on_outdated_branch")
 required_check_events = ("(pull_request)", "(pull_request_target)")
+core_repositories_merging_on_green = {"agent-instructions", "homelab-cluster"}
 repositories_adr_0083_named_core = {"agent-instructions", "workflows", "renovate-config", "homelab-cluster", "unfold-cluster"}
 for name, repo in sorted(repos.items()):
     if repo["forge"] != "forgejo" or forgejo_archived(repo):
@@ -198,7 +199,13 @@ for name, repo in sorted(repos.items()):
                 f" push: [] (ADR-0083), and this one says {pushers!r}; changes land through pull requests"
             )
         derived = derived_rules(repo).get(branch, {})
-        if rule.get("required_approvals", 0) < derived.get("required_approvals", 0):
+        merges_on_green = name in core_repositories_merging_on_green and branch == "main"
+        if merges_on_green and not rule.get("required_approvals", 0) and not rule.get("status_checks"):
+            errors.append(
+                f"{name} {branch}: asks for no approval and requires no check, so anything merges;"
+                " a core repository gives up the approval only while it requires a check (ADR-0083)"
+            )
+        if not merges_on_green and rule.get("required_approvals", 0) < derived.get("required_approvals", 0):
             errors.append(
                 f"{name} {branch}: a repository rule may only tighten what its profile derives; it lowers"
                 f" required_approvals from {derived['required_approvals']} to {rule['required_approvals']}"

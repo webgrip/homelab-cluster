@@ -205,7 +205,7 @@ Each open pull request gets one state, first match wins:
 | no checks ran | the repository runs no CI on pull requests | a person must judge it |
 | automerge due | Renovate PR with the `automerge` label and green checks | Renovate, on its next run |
 | approved, not merged | an official approval and green checks | whoever merges |
-| waiting for review | green checks, no approval | a reviewer; core repositories need a second person (ADR-0083) |
+| waiting for review | green checks, no approval | whoever merges; core repositories other than homelab-cluster and agent-instructions need a second person (ADR-0083) |
 
 *Updates waiting for a dashboard tick* reads each repository's Dependency Dashboard issue. It is as
 fresh as Renovate's last run on that repository, which the table shows.

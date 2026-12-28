@@ -21,7 +21,7 @@ name a profile either (they all take `baseline`'s `github` block), and are appli
 | Term | Meaning |
 | --- | --- |
 | **Push whitelist** | Identities allowed to push the branch directly. `push` in the model. Since [ADR-0083](../adr/adr-0083-nobody-pushes-to-main-and-core-repositories-need-a-second-person.md) every active rule says `push: []`: nobody pushes, the owner and the bots included, and the validator refuses anything else. |
-| **Required approvals** | `required_approvals` in the model: approving reviews a pull request needs before it merges. `1` on `protected-core`, with `dismiss_stale_approvals`, `block_on_rejected_reviews` and `block_on_outdated_branch`; `0` elsewhere. An author cannot approve their own pull request. |
+| **Required approvals** | `required_approvals` in the model: approving reviews a pull request needs before it merges. `1` on `protected-core` (homelab-cluster and agent-instructions set `0`, ADR-0083 amendment of 2026-12-27), with `dismiss_stale_approvals`, `block_on_rejected_reviews` and `block_on_outdated_branch`; `0` elsewhere. An author cannot approve their own pull request. |
 | **Tag protection** | `tags` in a profile or repo: a pattern (`*` is every tag) and the users who may create or update matching tags. Applied as `restapi_object.tag_protection`, because the svalabs/forgejo provider has no tag resource. |
 | **Merge whitelist** | Identities allowed to merge PRs into the branch. `merge` in the model; absent means no whitelist. |
 | **Status checks** | `status_checks` in the model: contexts that must be green before a merge. Forgejo reads each entry as a glob pattern, so a literal `[` or `]` must be escaped (`"\\[Workflow\\] On Pull Request / checks (pull_request)"` in YAML). Unescaped, `[Workflow]` is a character class, the context never matches, and "merge when checks succeed" waits forever; the schema refuses it. |
@@ -30,12 +30,12 @@ The rules owned since 2026-10-26 (ADR-0083). A Forgejo repository in `repos.yaml
 
 | The repository says | Profile | Push | Merge | Approvals | Tags |
 | --- | --- | --- | --- | --- | --- |
-| `core: true` | `protected-core` | nobody | `ryangr0`, `yon`, `renovate` (unfold-cluster: `ryangr0` only) | 1 | `webgrip-ci` only |
+| `core: true` | `protected-core` | nobody | `ryangr0`, `yon`, `renovate` (unfold-cluster: `ryangr0` only) | 1 (homelab-cluster, agent-instructions: 0) | `webgrip-ci` only |
 | nothing more | `protected` | nobody | `ryangr0`, `yon`, `renovate` | 0 | `webgrip-ci` only |
 | `writer: <account>` | `workspace` | that account, `main` only | `ryangr0` | 0 | none |
 | `settings.archived: true` | `baseline` | unchanged | unchanged | 0 | none |
 
-`staged: true` adds the `staged` layer from `profiles.yaml` on top of the profile: a `development` rule (nobody pushes; `ryangr0`, `yon`, `renovate` merge; unfold adds `ploeg-release`), fast-forward merges on, and the branch kept after a merge so a promotion never deletes `development`. A repository rule can add to all of this and tighten it, never loosen it: the validator refuses a rule that lowers `required_approvals` or turns off a review guard its profile sets.
+`staged: true` adds the `staged` layer from `profiles.yaml` on top of the profile: a `development` rule (nobody pushes; `ryangr0`, `yon`, `renovate` merge; unfold adds `ploeg-release`), fast-forward merges on, and the branch kept after a merge so a promotion never deletes `development`. A repository rule can add to all of this and tighten it, never loosen it: the validator refuses a rule that lowers `required_approvals` or turns off a review guard its profile sets. The one exception is `required_approvals: 0` on `main` of homelab-cluster and agent-instructions, and only while that `main` requires a check.
 
 | Repository | kind | core | staged | writer |
 | --- | --- | --- | --- | --- |
@@ -94,7 +94,7 @@ The per-repository drift checks in `tofu/checks.tf` (`write_only_fields_match_li
 
 Nobody pushes to `main`, so the owner lands a change in homelab-cluster only by merging a pull request. Three layers keep that possible:
 
-- the JSON Schema requires `homelab-cluster` on `protected-core`, allows its `main` override only `status_checks`, and requires `ryangr0` in both protected profiles' merge lists;
+- the JSON Schema requires `homelab-cluster` on `protected-core`, allows its `main` override only `status_checks` and `required_approvals`, and requires `ryangr0` in both protected profiles' merge lists;
 - every `forgejo_branch_protection` instance has a precondition that fails the plan, before anything is applied, when `homelab-cluster/main` is missing or its merge list lacks `ryangr0`;
 - every rule has `prevent_destroy`, so deleting a rule from the model fails the plan.
 
@@ -160,7 +160,7 @@ kubectl -n repo-config get terraform repo-config
 The whitelists are not readable anonymously; the plan in `tfplan-default-repo-config` shows
 them as tofu reads them. Expect the Terraform object Ready with `Plan no changes` between model
 commits. Behavioral check, both directions: a direct push to `main`, the owner's included, is rejected,
-**and** a pull request with green checks (and, on a core repository, an approval) merges.
+**and** a pull request with green checks (and, on a core repository other than homelab-cluster and agent-instructions, an approval) merges.
 `curl -s -H "Authorization: token $FORGEJO_TOKEN" "$FORGEJO_API/repos/webgrip/<repo>/tag_protections"` lists `*` with `webgrip-ci`.
 
 ## Repo merge defaults
@@ -235,7 +235,7 @@ source) and GitHub entries (`ploeg-hq/ploeg`), which are modelled but not compar
 | A rule changed back an hour after a hand edit | Expected: tofu owns it and `ForgejoRepoConfigApplyChangedSomething` fired. Change the model instead. |
 | Plan fails with "must keep ryangr0 in the merge list" | The lock-out guard: the model dropped the owner from `homelab-cluster/main`'s merge list. Nothing was applied; revert the model change. |
 | A release job fails to push its tag | The tag rule allows `webgrip-ci` only: the job pushed as another identity. Releases tag as `webgrip-ci`. |
-| Renovate's automerge never lands on a core repository | Expected: `protected-core` needs an approval, Renovate's included. Approve the pull request. |
+| Renovate's automerge never lands on a core repository | Expected where `protected-core` still needs an approval, Renovate's included: approve the pull request. homelab-cluster and agent-instructions need none; look at their required checks and at whether the branch is behind `main`. |
 
 ## Related
 
