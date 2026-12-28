@@ -62,6 +62,10 @@ are the first roles of this shape.
 | `ci-unfold-cluster-etcd-check` | `webgrip/unfold-cluster` | `unfold-cluster/etcd-backup` | `repository`, `ref` = `main`, `event_name` = `schedule`, `actor` = `forgejo-actions`, `workflow` = `etcd-backup-check.yml`, `run_attempt` = 1 | the scheduled etcd backup check runs as `forgejo-actions`, which any writer's dispatch also carries, so it gets its own role that reads only the backup identity |
 
 The first three come from the shared `write_ci_read_role` helper in `config.sh`.
+
+The DNS tokens behind them are scoped to the zone ids in `cloudflare-dns-token-minter.cronjob.yaml`. A zone
+that is created again at Cloudflare gets a new id: change it there. The next run at 03:17 UTC mints a new
+token for every token that does not see the configured zone.
 `ci-unfold-cluster` is its own JSON block because the helper binds no `ref` and admits
 `pull_request`: Forgejo hands a same-repository branch's pull request the same token as `main`,
 so any branch (Renovate's, an agent's) could add a workflow and read the Hetzner tokens, the

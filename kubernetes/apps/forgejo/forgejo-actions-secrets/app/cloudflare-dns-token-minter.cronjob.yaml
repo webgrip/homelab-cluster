@@ -37,7 +37,7 @@ spec:
                 - name: HOME
                   value: /tmp
                 - name: DNS_ZONES
-                  value: "unfoldhq.dev=730f65dd5d92e4e063ea7c5ac9b61f26 twente.dev=3abdfa38d565cec8f954e278cc60e968 webgrip.nl=0c372e0f74e791cdf3099a298ed03988 fogbell.dev=cf5f26bc131f5227afa1b67435ca87f5"
+                  value: "unfoldhq.dev=730f65dd5d92e4e063ea7c5ac9b61f26 twente.dev=377c1672d99f1d7ed350439bc0c87e53 webgrip.nl=0c372e0f74e791cdf3099a298ed03988 fogbell.dev=cf5f26bc131f5227afa1b67435ca87f5"
                 - name: ACME_DNS_ZONES
                   value: "unfoldhq.dev=730f65dd5d92e4e063ea7c5ac9b61f26"
                 - name: EDGE_ZONES
@@ -102,6 +102,13 @@ spec:
                     [ "${_expires}" -le $(( $(date +%s) + RENEW_WITHIN_DAYS * 86400 )) ]
                   }
 
+                  rotate_unless_sees_zone() {
+                    _token="$(current_token "$1")"
+                    [ -n "${_token}" ] || return 0
+                    curl -sS -H "Authorization: Bearer ${_token}" "https://api.cloudflare.com/client/v4/zones?per_page=50" \
+                      | jq -r --arg zone "$2" 'select(.success == true and all(.result[]; .id != $zone)) | "rotate"' || return 0
+                  }
+
                   failed=0
                   zone_policies() {
                     jq -nc --arg zone "com.cloudflare.api.account.zone.$1" --argjson groups "$2" \
@@ -143,14 +150,14 @@ spec:
                     zone="${entry%%=*}"
                     zone_id="${entry#*=}"
                     slug="$(echo "${zone}" | tr . -)"
-                    mint "${slug}-ro" "dns-ro-${slug}" "$(zone_policies "${zone_id}" "${ro_groups}")"
-                    mint "${slug}-rw" "dns-rw-${slug}" "$(zone_policies "${zone_id}" "${rw_groups}")"
+                    mint "${slug}-ro" "dns-ro-${slug}" "$(zone_policies "${zone_id}" "${ro_groups}")" "$(rotate_unless_sees_zone "${slug}-ro" "${zone_id}")"
+                    mint "${slug}-rw" "dns-rw-${slug}" "$(zone_policies "${zone_id}" "${rw_groups}")" "$(rotate_unless_sees_zone "${slug}-rw" "${zone_id}")"
                   done
                   for entry in ${ACME_DNS_ZONES}; do
                     zone="${entry%%=*}"
                     zone_id="${entry#*=}"
                     slug="$(echo "${zone}" | tr . -)"
-                    mint "${slug}-acme" "dns-acme-${slug}" "$(zone_policies "${zone_id}" "${acme_groups}")"
+                    mint "${slug}-acme" "dns-acme-${slug}" "$(zone_policies "${zone_id}" "${acme_groups}")" "$(rotate_unless_sees_zone "${slug}-acme" "${zone_id}")"
                   done
                   if [ "$(echo "${edge_account_groups}" | jq length)" != 4 ]; then
                     log "ERROR: the tunnel and Access permission groups were not all found by name; no edge token minted"
@@ -165,7 +172,7 @@ spec:
                     kubectl -n forgejo patch secret "${TOKEN_SECRET}" --type merge \
                       -p "$(jq -nc --arg k "${slug}-zone-id" --arg v "${zone_id}" '{stringData: {($k): $v}}')" >/dev/null
                     edge_groups="$(echo "${edge_account_groups}" | jq -c 'map(.id) | sort')"
-                    rotate=""
+                    rotate="$(rotate_unless_sees_zone "${slug}-edge" "${zone_id}")"
                     if [ "$(current_token "${slug}-edge-groups")" != "${edge_groups}" ]; then
                       log "${slug}-edge: its permission groups changed; minting a new token"
                       rotate=rotate
