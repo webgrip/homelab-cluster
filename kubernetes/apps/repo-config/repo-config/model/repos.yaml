@@ -47,12 +47,20 @@ repos:
           - "CI / Rules, skills, bundles and consumers (pull_request)"
   agent-standards:
     forge: forgejo
-    kind: package
-    core: true
     settings:
+      archived: true
       default_delete_branch_after_merge: false
     branches:
       main:
+        push: []
+        merge:
+          - ryangr0
+          - yon
+          - renovate
+        required_approvals: 1
+        dismiss_stale_approvals: true
+        block_on_rejected_reviews: true
+        block_on_outdated_branch: true
         status_checks:
           - "CI / Packages install, compile and audit (pull_request)"
   ai-skills:

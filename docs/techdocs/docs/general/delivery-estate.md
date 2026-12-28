@@ -67,11 +67,14 @@ a new series. The board only reads series from the inventory's latest push, so a
 twice.
 
 `AgentInstructionsPinBehindForADay` warns when a repository's agent-instructions pin stays behind for
-24 hours without a break. Renovate has no credential for that private repository, so its preset
-leaves the pin alone. The *Propose the standard* workflow in agent-instructions opens the bump, for
-the repositories someone names when starting it. A day behind means nobody started it, or its pull
-request waits for a person, an approval or a check. That pull request comes from a
-`chore/agent-standard-v*` branch, so the table below reads such a pin as `no_pr`.
+24 hours without a break. A release of agent-instructions schedules Renovate for every repository
+with the `renovate` topic; Renovate opens the bump and merges it when its checks pass
+([how it reads that private repository](renovate.md#reading-the-private-agent-instructions-repository)).
+A day behind means the pull request waits for a person, an approval or a check, or Renovate does not
+visit the repository. Two repositories stay out on purpose (`EXPECTED_UNTAGGED` in
+`scripts/renovate-discovery-drift.sh`): ploeg-bench and compyutah. Their bump comes from the
+*Propose the standard* workflow in agent-instructions, which someone starts with their names. It
+uses a `chore/agent-standard-v*` branch, so the table below reads such a pin as `no_pr`.
 agent-instructions' own daily estate report reads the same organisation with this inventory's
 read-only token, published to that one repository as `WEBGRIP_INVENTORY_TOKEN`.
 
@@ -182,7 +185,7 @@ Three of them do not share a branch on purpose:
 | --- | --- | --- |
 | `renovate/webgrip` (*webgrip dependencies*) | minor, patch and digest updates of everything webgrip publishes: `webgrip/workflows`, `@webgrip/*`, Harbor and GHCR images | this is the one grouped first-party pull request; Renovate titles it after the dependency when only one is in it |
 | `renovate/webgrip-renovate-config-*` | the `renovate-config` preset pin | a preset bump changes how Renovate treats the repository, not what it ships: it lands as `chore(renovate)`, cuts no release, is never digest-pinned and merges itself even where the gate holds everything else |
-| `renovate/agent-package-*` | one agent package (`agent-instructions`, once Renovate can read it) | the bump runs `agentstd install` as a post-upgrade task, and Renovate takes a branch's task from its first update, so each package needs a branch of its own to install with its own tag |
+| `renovate/agent-package-*` | one agent package (`agent-instructions`) | the bump runs `agentstd install` as a post-upgrade task, and Renovate takes a branch's task from its first update, so each package needs a branch of its own to install with its own tag |
 
 Majors of webgrip packages open their own pull request and wait for a person. Third-party updates go
 to their own group (`all non-major dependencies`) under the repository's gate. The rules live in

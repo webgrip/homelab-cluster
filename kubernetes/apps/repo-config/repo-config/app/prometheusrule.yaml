@@ -153,18 +153,22 @@ spec:
             description: |-
               What's happening:
               - The hourly repo-config inventory has read an agent-instructions pin in apm.yml or mise.toml on the default branch of webgrip/{{ $labels.repository }} that is {{ $value }} release(s) behind, without a break, for 24 hours.
-              - Every repository is meant to run the newest agent-instructions release within a day. Renovate cannot read that private repository, so the Propose the standard workflow in webgrip/agent-instructions opens the bump, and only for the repositories named when someone starts it.
+              - Every repository is meant to run the newest agent-instructions release within a day. A release schedules Renovate for every repository with the renovate topic, and Renovate opens the bump and merges it when its checks pass.
 
               Impact/risk:
               - Agents in that repository work from older rules, skills and hooks than the rest of the estate.
 
               Likely causes:
-              - Nobody started the Propose the standard workflow for this repository after the last release
-              - The bump pull request is open and waits for a person to merge it, for an approval (a core repository) or on a red check
+              - The bump pull request is open and waits for an approval (a core repository), for a person to merge it or on a red check
+              - The repository has no renovate topic or no Renovate config, so Renovate never visits it
+              - Renovate cannot read webgrip/agent-instructions, and every Dependency Dashboard says so
+              - The repository extends a renovate-config release from before agent-instructions bumps
 
               First actions:
-              - Look for an open pull request from a chore/agent-standard-v* branch in webgrip/{{ $labels.repository }} and merge it when its checks pass
-              - Without one, run the Propose the standard workflow (adopt.yml) of webgrip/agent-instructions with {{ $labels.repository }} in its repositories input
+              - Look for an open pull request from the renovate/agent-package-webgrip-agent-instructions branch in webgrip/{{ $labels.repository }} and merge it when its checks pass
+              - Without one, read the Dependency Dashboard issue of webgrip/{{ $labels.repository }}
+              - kubectl -n renovate get externalsecret renovate-agent-instructions-read
+              - For a repository Renovate leaves alone on purpose, run the Propose the standard workflow (adopt.yml) of webgrip/agent-instructions with {{ $labels.repository }} in its repositories input
               - docs/techdocs/docs/general/delivery-estate.md
         - alert: SharedPackageUpdateRedForADay
           expr: |

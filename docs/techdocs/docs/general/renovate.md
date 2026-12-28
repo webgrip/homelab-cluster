@@ -252,6 +252,30 @@ Mechanics (as implemented):
 - It applies a Secret `renovate-runtime-token` in namespace `renovate` containing `token`, `RENOVATE_TOKEN`, and `RENOVATE_HOST_RULES`.
 - `RENOVATE_HOST_RULES` always authenticates GHCR with the GitHub App token and can also authenticate Docker Hub when `renovate-secrets` includes `RENOVATE_DOCKERHUB_USERNAME` and `RENOVATE_DOCKERHUB_TOKEN`.
 
+### Reading the private agent-instructions repository
+
+Repositories pin `webgrip/agent-instructions` in `apm.yml` and `mise.toml`. That repository is
+private, and both the tag lookup and the `agentstd install` after a bump clone it over its public URL.
+
+1. The `forgejo-ci-provisioner` Job mints a token that reads this one repository and nothing else,
+   the same token CI uses as `AGENT_INSTRUCTIONS_TOKEN`.
+2. PushSecret `forgejo/agent-instructions-read-token` stores it in OpenBao at
+   `forgejo/agent-instructions-read`; ExternalSecret `renovate/renovate-agent-instructions-read` reads it.
+3. That ExternalSecret renders a host rule with the repository's URL as `matchHost`, and only the
+   `webgrip-forgejo` RenovateJob reads it, as `RENOVATE_CONFIG`. Renovate appends it to the rules in
+   `RENOVATE_HOST_RULES`. It stays out of `renovate-runtime-token`, because the RenovateJobs of the
+   other organisations read that Secret too.
+
+Renovate gives host rules of a git host to the commands it runs: package managers and every
+`allowedCommands` entry. A script that runs in the `webgrip-forgejo` job can therefore read
+agent-instructions, which is why the token is read-only and limited to that repository.
+
+Without the Secret the job runs as before, and every Dependency Dashboard warns that
+`webgrip/agent-instructions` could not be looked up. Check, in this order:
+`kubectl -n forgejo get pushsecret agent-instructions-read-token`, then
+`kubectl -n renovate get externalsecret renovate-agent-instructions-read`. A new value reaches
+Renovate at its next run.
+
 ## Vulnerability sources
 
 This setup uses two vulnerability sources:

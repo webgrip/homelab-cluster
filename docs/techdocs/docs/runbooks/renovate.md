@@ -112,7 +112,7 @@ Note: editing a dashboard issue on Forgejo fires a webhook run near-instantly, b
 ## Shared tooling releases run Renovate straight away
 
 A release of `webgrip/workflows`, `webgrip/semantic-release-config`, `webgrip/renovate-config` or
-`webgrip/agent-standards` ends with the `renovate-trigger` composite action of `webgrip/workflows`.
+`webgrip/agent-instructions` ends with the `renovate-trigger` composite action of `webgrip/workflows`.
 It POSTs the schedule endpoint above once per project, so the consumers get their update PR within
 minutes instead of at the next `33 * * * *` run. The endpoint takes exactly one project per
 request and answers `404` for a project the job does not own, so the action lists the organisation's
