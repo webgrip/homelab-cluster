@@ -15,6 +15,6 @@ spec:
   targets:
     staticConfig:
       static:
-        - http://unfold-query.observability.svc.cluster.local:8481/api/v1/query?query=ALERTS%7Balertname%3D%22Watchdog%22%2Calertstate%3D%22firing%22%7D
+        - http://unfold-query.observability.svc.cluster.local:8481/api/v1/query?query=ALERTS%7Balertname%3D%22Watchdog%22%2Calertstate%3D%22firing%22%7D%2Aon%28%29group_left%28%29%28sum%28increase%28alertmanager_alerts_received_total%7Bcluster%3D%22unfold%22%7D%5B5m%5D%29%29%3E0%29
       labels:
         endpoint: unfold-watchdog
