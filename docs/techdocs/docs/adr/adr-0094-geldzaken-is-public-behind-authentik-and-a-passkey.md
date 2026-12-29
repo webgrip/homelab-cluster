@@ -9,6 +9,10 @@ Technical Story: owner request (2026-12-21), to open `geld.${SECRET_DOMAIN}` fro
 Extended the same day to `actual.${SECRET_DOMAIN}`, also on the owner's request. Narrows
 [ADR-0021](adr-0021-lan-only-exposure.md) for these two hostnames.
 
+**Amended 2026-12-29:** the dashboard is off, because its successor runs on Cloudflare at
+`geldzaken.webgrip.nl`. `geld.${SECRET_DOMAIN}` no longer exists, and what this decision says about it is
+history. It still holds for `actual.${SECRET_DOMAIN}`.
+
 ## Context and Problem Statement
 
 The dashboard shows the owner's bank bookings and takes their bank exports as uploads. It answered on

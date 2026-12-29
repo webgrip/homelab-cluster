@@ -339,8 +339,8 @@ locals {
     geldzaken = {
       provider_name          = "geldzaken-oidc"
       app_name               = "Geldzaken"
-      description            = "Personal budget dashboard and its Actual bank sync; private financial records."
-      launch_url             = "https://geld.${var.SECRET_DOMAIN}"
+      description            = "Actual budget server behind Geldzaken; private financial records."
+      launch_url             = "https://actual.${var.SECRET_DOMAIN}"
       client_id              = "geldzaken"
       client_secret          = data.vault_kv_secret_v2.oidc_client["geldzaken"].data["client_secret"]
       client_type            = "confidential"
@@ -348,7 +348,6 @@ locals {
       grant_types            = ["authorization_code", "refresh_token"]
       refresh_token_validity = "hours=12"
       redirects = [
-        { matching_mode = "strict", url = "https://geld.${var.SECRET_DOMAIN}/oauth2/callback" },
         { matching_mode = "strict", url = "https://actual.${var.SECRET_DOMAIN}/oauth2/callback" },
       ]
       extra_scopes     = []
