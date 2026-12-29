@@ -43,7 +43,7 @@ person involved. **Production** takes the artifact staging already ran, by an ex
 
 | Kind | Release produces | Staging | Promote to production |
 | --- | --- | --- | --- |
-| site, Worker | a Workers version, `wrangler versions upload --tag vX.Y.Z` | the staging Worker deploys it | `wrangler versions deploy <id>`, optionally gradual (`<id>@10%` then `@100%`) |
+| site, Worker | a Workers version, `wrangler versions upload --tag vX.Y.Z` | the staging Worker deploys the same build first | `wrangler versions deploy --version-tag vX.Y.Z@100%`, optionally gradual (`@10%` first) |
 | service | a signed image digest and a chart | staging follows the newest release (Renovate or Flux image automation, automerge) | a pull request that moves the production pin in the cluster repository |
 | package, preset, reusable workflow | a tag and its registry artifact | one named **canary consumer** takes it at once (`minimumReleaseAge: 0`) | every other consumer takes it after the soak, through its own Renovate pull request |
 | image set | signed digests | the canary consumer | the soak, as for packages |
