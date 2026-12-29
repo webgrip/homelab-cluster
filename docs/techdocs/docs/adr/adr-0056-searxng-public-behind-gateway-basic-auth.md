@@ -146,7 +146,7 @@ Four checks, all against live state rather than manifests:
 * Good, because it authenticates at the edge, before traffic enters the tunnel.
 * Bad, because the application is configured in Cloudflare's dashboard or API, not in this repo —
   outside review, diff and rollback.
-* Bad, because its Authentik federation ([blueprint 39](../../../../kubernetes/apps/authentik/app/blueprints/39-oidc-cloudflare-access.yaml))
+* Bad, because its Authentik federation ([blueprint 39](https://forgejo.webgrip.dev/webgrip/homelab-cluster/src/commit/7108b3e2/kubernetes/apps/authentik/app/blueprints/39-oidc-cloudflare-access.yaml), since removed)
   needs Cloudflare's edge to reach Authentik's OIDC endpoints, which are LAN-only, so it inherits
   the blocker above.
 * Bad, because ADR-0054 already weighed and declined an Access application on this tunnel for the
@@ -193,3 +193,6 @@ Four checks, all against live state rather than manifests:
   hostnames decouple the paths, which is only viable because searxng's URLs are relative. Kept
   from the first attempt: the fail-closed behaviour is now confirmed by observation, not by
   reading the translator source — a missing secret really does yield 500 on the targeted route.
+* 2026-12-29 — the Authentik federation for Cloudflare Access that the Access option weighs is
+  removed. Nothing used it: Authentik is not an identity provider in Cloudflare Access, and staging
+  sites are public with a `noindex` header. The decision above does not change.

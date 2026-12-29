@@ -34,9 +34,6 @@ path "secret/data/+/oidc" {
 path "secret/data/grafana/oauth" {
   capabilities = ["read"]
 }
-path "secret/data/cloudflare/access-oidc" {
-  capabilities = ["read"]
-}
 path "secret/data/harbor/admin" {
   capabilities = ["read"]
 }
