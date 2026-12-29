@@ -44,8 +44,9 @@ option in which production runs the bytes staging ran.
 1. **`main` is the only long-lived branch.** A releasing merge cuts `vX.Y.Z`; there is no `-rc`
    channel and no `development`. `@webgrip/semantic-release-config` defaults its branches to `main`
    plus maintenance ranges.
-2. **The release builds once and stages without a person.** Sites and Workers upload a Workers
-   version tagged with the release; services publish a signed digest that staging follows;
+2. **The release builds once and stages without a person.** Sites and Workers deploy that build to
+   their own staging Worker, check it there and upload it to the production Worker as a version
+   tagged with the release; services publish a signed digest that staging follows;
    packages, presets, reusable workflows and image sets reach their one named canary consumer at
    once (`minimumReleaseAge: 0`).
 3. **Production is a promote of that artifact.** Sites: `wrangler versions deploy` of the tagged
@@ -83,7 +84,8 @@ point of ADR-0078 stands.
 * `@webgrip/semantic-release-config` defaults its branches to `main` and maintenance ranges, and
   no release configuration in the estate names `development`.
 * A merge to webgrip.nl puts a new version on staging with no hand step, and promoting it changes
-  production without a build; `wrangler versions list` shows the same version id in both.
+  production without a build; `wrangler versions list` shows the release's tag on the version that
+  the staging Worker serves and on the one that production serves.
 * The Delivery estate board shows a release layout for every deliverable and no repository with
   release path `none`.
 
@@ -115,6 +117,10 @@ point of ADR-0078 stands.
 * 2026-10-31 — Accepted. The owner chose artifact promotion over staged branches, release layouts
   `single`, `trains` and `upstream` in the shared action, and previews for sites and single-page
   apps, with product sites for fogbell and wellhead to follow.
+* 2026-12-29 — Point 2 and the third confirmation now say how a site stages. A Workers version belongs
+  to one Worker, so a staging hostname of its own means two Workers that hold the same build under
+  two version ids; the release tag ties them together. Staging sites are public and send
+  `X-Robots-Tag: noindex` instead of sitting behind a login (the owner's choice).
 * Refines [ADR-0078](adr-0078-one-release-recipe-four-kinds.md): replaces points 6 and 7.
 * Refines [ADR-0086](adr-0086-a-repository-states-what-it-is-and-its-protection-follows.md):
   `staged` is retired as repositories migrate; a repository adds `release` next to `kind`.
