@@ -162,19 +162,6 @@ locals {
       redirects              = [{ matching_mode = "strict", url = "https://litellm.${var.SECRET_DOMAIN}/sso/callback" }]
       extra_scopes           = ["litellm-role"]
     }
-    cloudflare-access = {
-      provider_name = "cloudflare-access-oidc"
-      app_name      = "Cloudflare Access"
-      description   = "Cloudflare Access login for the staging sites via Authentik OIDC."
-      launch_url    = "https://staging.twente.dev"
-      client_id     = "cloudflare-access"
-      client_secret = data.vault_kv_secret_v2.oidc_client["cloudflare-access"].data["client_secret"]
-      client_type   = "confidential"
-      signing_key   = true
-      grant_types   = ["authorization_code", "refresh_token"]
-      redirects     = [{ matching_mode = "strict", url = "https://webgrip.cloudflareaccess.com/cdn-cgi/access/callback" }]
-      extra_scopes  = []
-    }
     unfold = {
       provider_name          = "unfold-oidc"
       app_name               = "Unfold"

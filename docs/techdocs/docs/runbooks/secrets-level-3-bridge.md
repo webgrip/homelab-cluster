@@ -91,6 +91,19 @@ long-lived `OVSX_PAT` to bridge. This bridge published one to Forgejo `webgrip/u
 ESO grant on `openvsx/unfold` and the `just openvsx-cred` recipe are gone. The value at
 `secret/openvsx/unfold` stays in OpenBao until the owner deletes it.
 
+## The Cloudflare Access client secret (retired)
+
+This bridge published `AUTHENTIK_ACCESS_CLIENT_SECRET` to `webgrip/cloudflare` for an Authentik login
+in front of `staging.twente.dev`. The Cloudflare side was never merged, and since 2026-12-29 staging
+sites are public with a `noindex` header. The Authentik application, both ExternalSecrets, the PushSecret and
+their grants on `cloudflare/access-oidc` are gone, and `RETIRED_REPO_SECRETS` deletes the copy in the
+repository. The PushSecret had no `deletionPolicy`, so the value at `secret/cloudflare/access-oidc`
+stays in OpenBao until the owner deletes it:
+
+```sh
+bao kv metadata delete -mount=secret cloudflare/access-oidc
+```
+
 ## The Talos image robot
 
 `webgrip/talos-kata-extension` publishes to the Harbor project `talos`, not `webgrip`, so it gets a

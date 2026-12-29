@@ -360,7 +360,7 @@ The first plan in stages 2, 3 and 5 is approved by a person. After stage 5, both
 | Backstage, Vikunja | native OIDC | none | `secret/backstage/oidc`, `secret/vikunja/oidc` |
 | LiteLLM | generic SSO, `litellm_role` claim | `homelab-admins` → `proxy_admin` | `secret/litellm/oidc` |
 | Unfold | public client, PKCE | `homelab-admins` → admin | none |
-| Cloudflare Access | Authentik as IdP | none | `secret/cloudflare/access-oidc` |
+| Cloudflare Access | Authentik as IdP; unused, removed 2026-12-29 | none | `secret/cloudflare/access-oidc` |
 | SearXNG public | gateway basic auth | n/a | `secret/searxng/basic-auth` |
 | Longhorn, flux-ui, Hubble, VictoriaLogs, Alertmanager, policy-reporter, drawio, excalidraw, kroki, k8s-mcp, mcp-grafana | **none**, LAN only | — | — |
 | Kubernetes API | Talos admin certificate, `system:masters` | — | `./kubeconfig` |

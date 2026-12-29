@@ -11,7 +11,6 @@ data "vault_kv_secret_v2" "oidc_client" {
     harbor             = "harbor/oidc"
     vikunja            = "vikunja/oidc"
     litellm            = "litellm/oidc"
-    cloudflare-access  = "cloudflare/access-oidc"
     longhorn           = "authentik/longhorn-oidc"
     geldzaken          = "authentik/geldzaken-oidc"
     cluster-dashboards = "authentik/dashboards-oidc"
