@@ -1,59 +1,47 @@
 # Geldzaken
 
-Geldzaken is the owner's personal budget dashboard (repository `webgrip/geldzaken`). It runs in
-the `geldzaken` namespace as two Deployments from one app-template HelmRelease:
+Geldzaken is the owner's personal money dashboard (repository `webgrip/geldzaken`). The app itself is a
+Cloudflare Worker at `geldzaken.webgrip.nl`. The cluster only fetches bank bookings and delivers them to
+that app. It runs in the `geldzaken` namespace as two Deployments from one app-template HelmRelease:
 
 | Deployment | Containers | Volumes |
 | --- | --- | --- |
-| `geldzaken` | `dashboard` (port 8080, metrics on 9464) and `sync`, the Actual bank-sync loop and upload inbox | `geldzaken-scherm`, `geldzaken-standen`, `geldzaken-cache`, the optional Secret `geldzaken-actual` |
+| `geldzaken` | `sync`: the Actual bank sync and the delivery to the app | `geldzaken-standen`, `geldzaken-cache`, the optional Secret `geldzaken-actual` |
 | `geldzaken-actual` | Actual Budget server (port 5006), Service `actual` | `geldzaken-actual` |
 
-`dashboard` and `sync` share one Pod because both mount `geldzaken-standen`, a ReadWriteOnce
-volume: `sync` writes the bank state, the dashboard reads it. Every volume except the derived
-`geldzaken-standen` is enrolled in the nightly Longhorn backup.
+Every volume except the derived `geldzaken-standen` is enrolled in the nightly Longhorn backup.
+
+The volume `geldzaken-scherm` belongs to the old dashboard, which no longer runs. Nothing mounts it. It
+holds the owner's old settings, tasks and imported profile, and stays until the owner asks to delete it.
 
 ## Access
 
-`geld.<domain>`, the dashboard, and `actual.<domain>` are public: their routes sit on
-`envoy-external`, behind the Cloudflare tunnel
-([ADR-0094](../adr/adr-0094-geldzaken-is-public-behind-authentik-and-a-passkey.md)). Both sit
+`actual.<domain>` is public: its route sits on `envoy-external`, behind the Cloudflare tunnel
+([ADR-0094](../adr/adr-0094-geldzaken-is-public-behind-authentik-and-a-passkey.md)). It sits
 behind the gateway's OIDC `SecurityPolicy` with the Authentik client `geldzaken`. Authentik issues that client a token only to
 the group of the `personal-finance` capability, granted to its owner by name, and only after a passkey
 (`passkey_required`). Someone without one is refused; they enroll it in Authentik under **Settings →
-MFA Devices → Passkey or security key**. Actual keeps its own login behind
-that. The dashboard has none: `GELDZAKEN_LOGIN: extern` leaves the login to the gateway.
+MFA Devices → Passkey or security key**. Actual keeps its own login behind that.
 
-`blackbox-geldzaken` and `blackbox-actual` fail when either hostname answers anything but a redirect
-to Authentik. `GeldzakenGateOpen` pages when the application itself answers, so when the Authentik
-gate is gone.
-
-To bring the dashboard password back, remove `GELDZAKEN_LOGIN` from the HelmRelease. Its login is then
-shown by `kubectl -n geldzaken exec deploy/geldzaken -c dashboard -- node src/login.mjs`.
+`blackbox-actual` fails when the hostname answers anything but a redirect to Authentik.
+`GeldzakenGateOpen` pages when Actual itself answers, so when the Authentik gate is gone.
 
 ## Images
 
-`ghcr.io/webgrip/geldzaken-dashboard` and `geldzaken-bank` are built by the `Release images`
+`ghcr.io/webgrip/geldzaken-bank` is built by the `Release images`
 GitHub Actions workflow of `webgrip/geldzaken`, on a published release or a manual run with a
-version, and signed keyless with cosign through GitHub's OIDC token. The cluster pulls them through
+version, and is signed keyless with cosign through GitHub's OIDC token. The cluster pulls it through
 the Harbor GHCR proxy, `harbor.<domain>/ghcr/webgrip/geldzaken-*`, pinned by tag and digest.
 Kyverno's `image-verify-geldzaken-audit` checks the signature against that workflow's identity.
 
 ## First start
 
-1. Import the private profile once. It never enters Git or OpenBao:
+1. Open Actual, set its own server password, and create the budget.
 
-    ```sh
-    kubectl -n geldzaken exec -i deploy/geldzaken -c dashboard -- node src/import.mjs < Geldzaken-prive.json
-    ```
-
-    A second, different profile is refused without overwriting.
-
-2. Open Actual, set its own server password, and create the budget.
-
-3. Link the banks in Actual as in the repository's `docs/BANKEN.md`. The Enable Banking callback is
+2. Link the banks in Actual as in the repository's `docs/BANKEN.md`. The Enable Banking callback is
    `https://actual.<domain>/enablebanking/auth_callback`.
 
-4. Give the sync loop its Actual credentials: in Actual, **Settings → API keys**, a key with
+3. Give the sync loop its Actual credentials: in Actual, **Settings → API keys**, a key with
    **Allow bank sync using shared connections**, and the budget's Sync ID. Store them in OpenBao:
 
     ```sh
@@ -101,26 +89,18 @@ The code can deliver bookings and see whether a request is waiting. It reads no 
 
 ## Exports
 
-ING Privé, ING WebGrip, PayPal Privé and SNS Privé are linked in Actual through Enable Banking, and `sync` fetches them every twelve hours. The ING credit card has no link: its bookings arrive only as an export the owner uploads. The upload also works for the linked accounts, for a gap or an expired consent. In the dashboard, **Koppelingen → Exports inlezen** takes Mijn ING CSV, ING creditcard CSV, PayPal activity CSV and CAMT.053 files. The dashboard writes each file to the `postbus` emptyDir; `src/postbus.mjs` in the `sync` container imports it into the matching Actual account, deletes it and rebuilds the dashboard state. The page shows the outcome per file. The first SNS export binds itself to `SNS Privé`, which the importer creates in Actual. An ING account must be imported once by name first, so its IBAN is bound:
+ING Privé, ING WebGrip, PayPal Privé and SNS Privé are linked in Actual through Enable Banking, and `sync` fetches them every twelve hours. The ING credit card has no link: the owner reads its export into the app at `geldzaken.webgrip.nl`, not here.
+
+To fill a gap in a linked account in Actual itself, import an export by account name:
 
 ```sh
 kubectl -n geldzaken exec -i deploy/geldzaken -c sync -- node src/importeer.mjs "ING Privé" < export.csv
 ```
 
-`GeldzakenExportStale` is the reminder: it fires when the newest booking of ING Privé or the credit card is older than 8 days, or of ING WebGrip, PayPal Privé or SNS Privé older than 35 days. The dashboard serves `geldzaken_source_newest_booking_timestamp_seconds` on port 9464, scraped by the `geldzaken` VMServiceScrape; it carries dates only, never amounts.
-
-## Tasks
-
-The **Te doen** tab lists the owner's own tasks. The owner loads them there as a `geldzaken-taken-v1` JSON file; they are stored with the dashboard settings on `geldzaken-scherm`, never in Git or OpenBao. Loading a newer file keeps the steps already ticked.
-
-## MCP
-
-`src/mcp.mjs` in the dashboard image is a read-only MCP server over the bookings and contracts. Claude Code starts it with `kubectl -n geldzaken exec -i deploy/geldzaken -c dashboard -- node src/mcp.mjs`, so the right to exec into the Pod is the login. It opens no port and holds no Actual credentials.
+The cluster does not watch how fresh the bookings are. The app does: it warns after twelve hours without a delivery, on its own pages only.
 
 ## Checks
 
-- `kubectl -n geldzaken exec deploy/geldzaken -c dashboard -- node src/controle.mjs --bank`:
-  exit 2 means no bank state yet, exit 3 a missing, stale or manual source.
 - `kubectl -n geldzaken logs deploy/geldzaken -c sync --tail 20` carries only fixed status lines,
   never counterparties or amounts.
 - Bank consent lapses after at most 90 days. Re-authorise in Actual on the existing account.
