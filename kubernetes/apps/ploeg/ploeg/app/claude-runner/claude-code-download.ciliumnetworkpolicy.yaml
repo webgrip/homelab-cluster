@@ -29,3 +29,32 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ploeg-worker-claude-code-download
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: ploeg-worker
+      ploeg.webgrip.dev/team: bronze
+      ploeg.webgrip.dev/role: builder
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: downloads.claude.ai
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

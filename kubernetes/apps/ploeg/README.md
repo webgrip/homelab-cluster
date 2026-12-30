@@ -76,6 +76,16 @@ reaches only ploegd and the API server; it runs no harness and keeps its bootstr
 `worker-egress-probe` checks both halves as a worker-labelled Job; rerun it by changing its
 `PROBED_POLICY` value.
 
+One exception: the builder of Team bronze also reaches `downloads.claude.ai` on 443
+([`claude-code-download.ciliumnetworkpolicy.yaml`](ploeg/app/claude-runner/claude-code-download.ciliumnetworkpolicy.yaml)).
+Whoever starts work for bronze in Unfold can choose Claude Code for that Work Item. The published
+`claude-runner` image installs Anthropic's signed release at the start of each such Run, about
+257 MB, and checks its signature before it runs. The model, its budget and the credential gateway
+are those of OpenHands, which stays the agent when nobody chooses, and both reviewers stay on
+OpenHands. To close the exception, build an image with Claude Code in it and name it as the
+`image` of bronze's `claude-code` entry
+([Ploeg how-to](https://github.com/ploeg-hq/ploeg/blob/development/docs/how-to/run-claude-code-in-the-claude-runner.md#use-your-own-image)).
+
 The gateway and the claude-runner orchestrator run on the soyo nodes: the chart keeps both off
 every node that runs a Run pod and out of `executor.nodeSelector`'s worker pool, so
 `unfold/app/kustomization.yaml` narrows the worker-pool component's Deployment pin to `unfold`,

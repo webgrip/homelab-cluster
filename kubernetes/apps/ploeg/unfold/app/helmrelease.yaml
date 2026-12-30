@@ -519,13 +519,16 @@ spec:
             executorType: sandbox
             sandbox:
               runtimeClassName: kata
-            harness:
-              name: acp
-              dind: false
-              acp:
-                profile: openhands
-                idleTimeout: 10m
-                promptTimeout: 90m
+            harnesses:
+              - name: acp
+                default: true
+                dind: false
+                acp:
+                  profile: openhands
+                  idleTimeout: 10m
+                  promptTimeout: 90m
+              - name: claude-code
+                dind: false
             plan:
               - roles:
                   - {name: builder, writes: true, cap: "2.00"}
@@ -534,7 +537,7 @@ spec:
                     writes: false
                     cap: "0.40"
                     model: litellm_proxy/fireworks-glm-5p3-flash
-                    harness: {name: acp, dind: false, acp: {profile: openhands, idleTimeout: 10m, promptTimeout: 90m}}
+                    harnesses: [acp/openhands]
                     workerResources:
                       requests: {cpu: 100m, memory: 768Mi}
                       limits: {cpu: 500m, memory: 768Mi}
@@ -543,7 +546,7 @@ spec:
                     shadow: true
                     cap: "0.40"
                     model: litellm_proxy/claude-haiku-5-5
-                    harness: {name: acp, dind: false, acp: {profile: openhands, idleTimeout: 10m, promptTimeout: 90m}}
+                    harnesses: [acp/openhands]
                     workerResources:
                       requests: {cpu: 100m, memory: 768Mi}
                       limits: {cpu: 500m, memory: 768Mi}
