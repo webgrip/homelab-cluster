@@ -227,6 +227,12 @@ KEDA operator keeps 5432 from the `keda` namespace, the CNPG operator 5432 and 8
 - `consumers[mcp-operator]` is ploeg-mcp acting for a person in Authentik's `ploeg-operators`
   group, after that person confirms each action
   ([Ploeg ADR-0108](https://github.com/ploeg-hq/ploeg/blob/development/docs/adrs/0108-every-operator-action-names-its-person-and-channel-and-an-mcp-action-needs-the-persons-confirmation.md)).
+- `consumers[cards-reader]` is for the cards app (`webgrip/cards`) on a person's own computer. It
+  reads Work Item facts of the listed Teams and nothing else: no actions, no transcripts, no
+  tracker items. The cluster makes its token once and pushes it to `ploeg/cards-reader`. A person
+  loads it with `eval "$(mise exec -- just secret-env ploeg/cards-reader)"`, which exports
+  `PLOEG_TOKEN`, and reaches ploegd with
+  `mise exec -- kubectl -n ploeg port-forward svc/ploeg 18080:8080`. ploegd has no route for it.
 - `consumers[unfold]` manages tracker and forge connections (`manageConnections`, Ploeg ADR-0195),
   so an Admin connects ClickUp and GitHub from Unfold's onboarding while Ploeg keeps the token. It
   reads every tracker connection's Scopes (`readTrackers: ["*"]`, ADR-0196), because a runtime
