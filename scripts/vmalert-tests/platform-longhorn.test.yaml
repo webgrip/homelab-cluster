@@ -72,3 +72,57 @@ tests:
               service: longhorn
             exp_annotations:
               summary: "Longhorn volume without a recent or any backup (vikunja/vikunja)"
+
+  - name: an unreadable backup fires; a readable one and one still in progress do not
+    interval: 1m
+    input_series:
+      - series: 'longhorn_backup_state{volume="pvc-empty", backup="backup-a", recurring_job=""}'
+        values: "3x200"
+      - series: 'longhorn_backup_actual_size_bytes{volume="pvc-empty", backup="backup-a", recurring_job=""}'
+        values: "0x200"
+      - series: 'longhorn_backup_state{volume="pvc-readable", backup="backup-b", recurring_job="gitops-backup"}'
+        values: "3x200"
+      - series: 'longhorn_backup_actual_size_bytes{volume="pvc-readable", backup="backup-b", recurring_job="gitops-backup"}'
+        values: "1000x200"
+      - series: 'longhorn_backup_state{volume="pvc-running", backup="backup-c", recurring_job="gitops-backup"}'
+        values: "2x200"
+      - series: 'longhorn_backup_actual_size_bytes{volume="pvc-running", backup="backup-c", recurring_job="gitops-backup"}'
+        values: "0x200"
+    alert_rule_test:
+      - eval_time: 90m
+        groupname: platform.longhorn
+        alertname: LonghornBackupEmpty
+        exp_alerts:
+          - exp_labels:
+              volume: pvc-empty
+              severity: warning
+              owner: platform
+              service: longhorn
+            exp_annotations:
+              summary: "Longhorn backups without readable contents (pvc-empty)"
+
+  - name: old backups of a former job fire; a recent move and a single job do not
+    interval: 1m
+    input_series:
+      - series: 'longhorn_backup_state{volume="pvc-moved", backup="backup-old", recurring_job="gitops-backup"}'
+        values: "3x22400"
+      - series: 'longhorn_backup_state{volume="pvc-moved", backup="backup-new", recurring_job="gitops-backup-bulk"}'
+        values: "_x21000 3x1400"
+      - series: 'longhorn_backup_state{volume="pvc-recent", backup="backup-first", recurring_job="gitops-backup"}'
+        values: "_x10000 3x12400"
+      - series: 'longhorn_backup_state{volume="pvc-recent", backup="backup-second", recurring_job="gitops-backup-bulk"}'
+        values: "_x21000 3x1400"
+      - series: 'longhorn_backup_state{volume="pvc-single", backup="backup-only", recurring_job="gitops-backup"}'
+        values: "3x22400"
+    alert_rule_test:
+      - eval_time: 372h
+        groupname: platform.longhorn
+        alertname: LonghornBackupsForgotten
+        exp_alerts:
+          - exp_labels:
+              volume: pvc-moved
+              severity: warning
+              owner: platform
+              service: longhorn
+            exp_annotations:
+              summary: "Longhorn backups that no recurring job prunes (pvc-moved)"
