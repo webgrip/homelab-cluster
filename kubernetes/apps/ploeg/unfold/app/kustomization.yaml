@@ -7,6 +7,8 @@ components:
 resources:
   - cosign-pubkey.rbac.yaml
   - helmrelease.yaml
+  - desktop-ledger.pvc.yaml
+  - unfold-desktop-chat.externalsecret.yaml
   - httproute.yaml
   - networkpolicy.yaml
   - unfold-reports-token.externalsecret.yaml
@@ -66,11 +68,22 @@ patches:
                   containers:
                     - name: workbench
                       env:
-                        - name: UNFOLD_TASK_VIKUNJA_TOKEN
+                        - name: UNFOLD_DESKTOP_CHAT_DB
+                          value: /data/desktop-chats.db
+                        - name: UNFOLD_DESKTOP_CHAT_LEDGER
+                          value: /desktop-ledger/current.db
+                        - name: UNFOLD_DESKTOP_CHAT_KEY
                           valueFrom:
                             secretKeyRef:
-                              name: agent-vikunja-token
-                              key: VIKUNJA_API_TOKEN
+                              name: unfold-desktop-chat
+                              key: key
+                      volumeMounts:
+                        - name: desktop-ledger
+                          mountPath: /desktop-ledger
+                  volumes:
+                    - name: desktop-ledger
+                      persistentVolumeClaim:
+                        claimName: unfold-desktop-ledger
   # Restart Unfold when the cluster re-mints the Report a problem token (unfold-reports-provisioner in
   # forgejo). Targeted, not reloader auto: Unfold holds at-rest keys that must never trigger a restart.
   # Appended to the worker-pool component's postRenderers, since a postRenderers list in the

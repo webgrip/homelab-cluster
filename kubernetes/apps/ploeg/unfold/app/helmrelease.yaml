@@ -548,7 +548,8 @@ spec:
                     writes: false
                     cap: "0.40"
                     model: litellm_proxy/fireworks-glm-5p3-flash
-                    harnesses: [acp/openhands]
+                    harnesses:
+                      - acp/openhands
                     workerResources:
                       requests: {cpu: 100m, memory: 768Mi}
                       limits: {cpu: 500m, memory: 768Mi}
@@ -557,7 +558,8 @@ spec:
                     shadow: true
                     cap: "0.40"
                     model: litellm_proxy/claude-haiku-5-5
-                    harnesses: [acp/openhands]
+                    harnesses:
+                      - acp/openhands
                     workerResources:
                       requests: {cpu: 100m, memory: 768Mi}
                       limits: {cpu: 500m, memory: 768Mi}
@@ -720,6 +722,11 @@ spec:
       url: https://mcp-ploeg.${SECRET_DOMAIN}/mcp
       clientId: ploeg-mcp
     extraEnv:
+      - name: UNFOLD_TASK_VIKUNJA_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: agent-vikunja-token
+            key: VIKUNJA_API_TOKEN
       - name: UNFOLD_MCP_RESOURCE
         value: https://unfold.${SECRET_DOMAIN}/mcp
       - name: UNFOLD_MCP_ISSUER
@@ -1001,6 +1008,18 @@ spec:
       execution:
         team: unfold
       litellm:
+        desktopModels:
+          unfold:
+            - fireworks-glm-5p3-flash
+          bronze:
+            - fireworks-glm-5p3-flash
+            - hetzner-qwen3-8-27b
+            - hetzner-qwen3-6-35b-a3b
+          silver:
+            - fireworks-glm-5p3-flash
+            - hetzner-qwen3-8-27b
+          copper:
+            - fireworks-glm-5p3-flash
         baseUrl: http://litellm.ai.svc.cluster.local:4000/v1
         ttl: 10m
         settlementDelayMs: 60000
