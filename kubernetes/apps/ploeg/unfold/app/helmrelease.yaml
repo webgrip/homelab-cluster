@@ -22,6 +22,29 @@ spec:
     enable: true
     ignoreFailures: false
     timeout: 5m
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: unfold
+            patch: |-
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: unfold
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: workbench
+                        volumeMounts:
+                          - name: desktop-ledger
+                            mountPath: /desktop-ledger
+                    volumes:
+                      - name: desktop-ledger
+                        persistentVolumeClaim:
+                          claimName: unfold-desktop-ledger
   valuesFrom:
     - kind: Secret
       name: unfold-hq-ploeg-app
@@ -548,7 +571,8 @@ spec:
                     writes: false
                     cap: "0.40"
                     model: litellm_proxy/fireworks-glm-5p3-flash
-                    harnesses: [acp/openhands]
+                    harnesses:
+                      - acp/openhands
                     workerResources:
                       requests: {cpu: 100m, memory: 768Mi}
                       limits: {cpu: 500m, memory: 768Mi}
@@ -557,7 +581,8 @@ spec:
                     shadow: true
                     cap: "0.40"
                     model: litellm_proxy/claude-haiku-5-5
-                    harnesses: [acp/openhands]
+                    harnesses:
+                      - acp/openhands
                     workerResources:
                       requests: {cpu: 100m, memory: 768Mi}
                       limits: {cpu: 500m, memory: 768Mi}
@@ -720,6 +745,15 @@ spec:
       url: https://mcp-ploeg.${SECRET_DOMAIN}/mcp
       clientId: ploeg-mcp
     extraEnv:
+      - name: UNFOLD_DESKTOP_CHAT_DB
+        value: /data/desktop-chats.db
+      - name: UNFOLD_DESKTOP_CHAT_LEDGER
+        value: /desktop-ledger/current.db
+      - name: UNFOLD_DESKTOP_CHAT_KEY
+        valueFrom:
+          secretKeyRef:
+            name: unfold-desktop-chat
+            key: key
       - name: UNFOLD_MCP_RESOURCE
         value: https://unfold.${SECRET_DOMAIN}/mcp
       - name: UNFOLD_MCP_ISSUER
@@ -1001,6 +1035,18 @@ spec:
       execution:
         team: unfold
       litellm:
+        desktopModels:
+          unfold:
+            - fireworks-glm-5p3-flash
+          bronze:
+            - fireworks-glm-5p3-flash
+            - hetzner-qwen3-8-27b
+            - hetzner-qwen3-6-35b-a3b
+          silver:
+            - fireworks-glm-5p3-flash
+            - hetzner-qwen3-8-27b
+          copper:
+            - fireworks-glm-5p3-flash
         baseUrl: http://litellm.ai.svc.cluster.local:4000/v1
         ttl: 10m
         settlementDelayMs: 60000
