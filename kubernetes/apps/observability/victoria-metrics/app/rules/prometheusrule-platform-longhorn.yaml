@@ -268,6 +268,71 @@ spec:
             runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/garage-offsite/#longhorn-backups"
             dashboard_url: "https://grafana.${SECRET_DOMAIN}/d/storage-longhorn-health/longhorn-storage-health"
 
+        - alert: LonghornBackupEmpty
+          expr: |
+            count by (volume) (
+              longhorn_backup_actual_size_bytes == 0
+              and on (volume, backup) longhorn_backup_state == 3
+            ) > 0
+          for: 1h
+          labels:
+            severity: warning
+            owner: platform
+            service: longhorn
+          annotations:
+            summary: "Longhorn backups without readable contents ({{$labels.volume}})"
+            description: |
+              What's happening:
+              - {{ $value }} backup(s) of volume {{$labels.volume}} are listed as Completed with a size of 0
+                bytes. Longhorn cannot read their configuration file on the target.
+
+              Impact/risk:
+              - These backups cannot be restored.
+              - Longhorn skips the block cleanup of the whole volume while one of them exists, so blocks
+                of deleted backups stay on garage-fsn1 and fill it.
+
+              Likely causes:
+              - The backup was written while the off-site Garage disk was full
+
+              First actions:
+              - Run a new backup of the volume and check that it has a size
+              - Delete the empty backups, as the forgotten-backups section of the runbook describes
+            runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/garage-offsite/#forgotten-and-empty-backups"
+
+        - alert: LonghornBackupsForgotten
+          expr: |
+            count by (volume) (
+              count by (volume, recurring_job) (longhorn_backup_state{recurring_job!=""})
+            ) > 1
+            and on (volume)
+            count by (volume) (
+              longhorn_backup_state{recurring_job!=""}
+              and on (volume, backup) longhorn_backup_state offset 14d
+            ) > 0
+          for: 6h
+          labels:
+            severity: warning
+            owner: platform
+            service: longhorn
+          annotations:
+            summary: "Longhorn backups that no recurring job prunes ({{$labels.volume}})"
+            description: |
+              What's happening:
+              - Volume {{$labels.volume}} has backups of {{ $value }} recurring jobs, and at least one backup is
+                older than 14 days. No backup job keeps more than 14 daily backups.
+
+              Impact/risk:
+              - A recurring job prunes only its own backups. After a volume moves to another job, the
+                old backups and the blocks they hold stay on garage-fsn1 forever.
+
+              Likely causes:
+              - The volume moved to another backup group and its old backups were not deleted
+
+              First actions:
+              - Run scripts/longhorn-retired-backups.sh to list them
+              - Delete them once the new job has made backups that can be restored
+            runbook_url: "https://backstage.${SECRET_DOMAIN}/docs/default/component/homelab-cluster/runbooks/garage-offsite/#forgotten-and-empty-backups"
+
         - alert: LonghornVolumeBackupStale
           expr: |
             (

@@ -378,6 +378,25 @@ Failed Backup CRs are deleted after the `failed-backup-ttl` setting, 720 minutes
 problem, run a backup on demand:
 `kubectl -n longhorn-system create job --from=cronjob/<backup-cronjob> <name>-manual`.
 
+### Forgotten and empty backups
+
+Two alerts report backups that keep space on garage-fsn1 without being useful:
+
+- `LonghornBackupEmpty`: the backup is listed as Completed, but Longhorn cannot read its
+  configuration file, so its size is 0. While one of these exists, Longhorn skips the block cleanup
+  of the whole volume.
+- `LonghornBackupsForgotten`: the volume moved to another recurring job. A recurring job prunes only
+  its own backups, so the old ones stay.
+
+List the forgotten ones with `scripts/longhorn-retired-backups.sh`. Before you delete anything, check
+that a newer backup of the same volume can be restored. Delete the backups in the Longhorn UI, one
+volume at a time, and leave the others alone until the cleanup is done: Longhorn skips the block
+cleanup when the list of backups changes while it runs.
+
+On 2026-12-31 garage-fsn1 was full. `data-garage-0` and `meta-garage-0` had 26 empty or unfinished
+backups and 14 forgotten ones. After 38 of those were deleted, 78,281 blocks (131.5 GB) belonged to no
+remaining backup. Garage releases the disk space some time after the blocks are deleted.
+
 ### Why the TTL is 12 hours, not 24
 
 Deleting a backup, a failed one included, takes an exclusive deletion lock (type 2) on that

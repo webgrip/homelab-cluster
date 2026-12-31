@@ -35,12 +35,12 @@ spec:
     # backlog in the data volume; CNPG could not migrate it into a 10Gi wal vol,
     # crashlooping before Postgres started. Sized to hold the full backlog so the
     # move completes, then archiving to Garage drains it and WAL recycles down.
-    size: 30Gi
+    size: 35Gi
     storageClass: longhorn
   postgresql:
     parameters:
       # Tier 3, heavy WAL writer (SBOM ingestion). Compress WAL FPIs and widen
-      # checkpoints; the 30Gi WAL PVC has headroom for a larger max_wal_size.
+      # checkpoints; the 35Gi WAL PVC has headroom for a larger max_wal_size.
       # See docs/techdocs/docs/database-backup-tiers.md
       wal_compression: "zstd"
       max_wal_size: "4GB"
