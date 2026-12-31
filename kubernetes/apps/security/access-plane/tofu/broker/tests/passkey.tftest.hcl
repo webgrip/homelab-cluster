@@ -154,3 +154,22 @@ run "unfold_grafana_is_a_confidential_client_with_its_tailnet_callback_that_unfo
     error_message = "unfold-viewers and unfold-admins, and no other group, open Unfold Grafana"
   }
 }
+
+run "product_tickets_require_a_named_grant_only_on_staging" {
+  command = plan
+
+  assert {
+    condition     = sort([for binding in local.gate_bindings : binding.group if binding.app == "unfold-staging"]) == tolist(["unfold-app-admins", "unfold-staging-product"])
+    error_message = "Staging accepts fixture administrators and explicitly admitted product readers."
+  }
+
+  assert {
+    condition     = try(module.model.group_members["unfold-staging-product"] == tolist(["ryan@webgrip.nl"]), false)
+    error_message = "Review product membership by name before adding a reader."
+  }
+
+  assert {
+    condition     = [for name, app in local.oauth_applications : name if contains(app.extra_scopes, "unfold-staging-groups")] == ["unfold-staging"]
+    error_message = "Only the staging provider may issue product memberships."
+  }
+}

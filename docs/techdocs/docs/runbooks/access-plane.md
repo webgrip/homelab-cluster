@@ -154,3 +154,9 @@ Grafana, folder Security, "Access / Kubernetes API audit". It reads the audit st
 who called the API, what people wrote, every admin-certificate call with its source and client,
 Secret reads, RBAC writes, impersonation, anonymous requests, and the service accounts. The
 same store feeds the audit alerts in `victoria-metrics/app/rules/vmrule-audit.yaml`.
+
+## Private product Lists in Unfold staging
+
+Grant `unfold-staging-product` to an individual in the roster. Review the named membership test with each grant. Leave it out of roles. Only the staging provider translates this grant into `unfold/product/viewer`. An existing Unfold administrator with that grant receives `unfold/product/admin`. Administration alone grants only `unfold/default/admin` for the fixture.
+
+Apply the reviewed broker change first. Check the group claims on fresh sign-in before enabling tenant enforcement and the product Lists on staging. Revoke active sessions when removing access. To roll back, remove the product sources before removing enforcement or changing the provider mapping.

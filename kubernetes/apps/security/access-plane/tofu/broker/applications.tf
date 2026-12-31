@@ -9,6 +9,19 @@ locals {
         }
       EOT
     }
+    unfold-staging-groups = {
+      scope_name  = "groups"
+      description = "Only staging receives the fixture and private product memberships."
+      expression  = <<-EOT
+        held = [group.name for group in request.user.ak_groups.all()]
+        admin = "unfold-app-admins" in held
+        groups = ["unfold-app-admins", "unfold/default/admin"] if admin else []
+        if "unfold-staging-product" in held:
+            groups.append("unfold-staging-product")
+            groups.append("unfold/product/admin" if admin else "unfold/product/viewer")
+        return {"groups": groups}
+      EOT
+    }
     litellm-role = {
       scope_name  = "litellm_role"
       description = "Emits litellm_role (proxy_admin for homelab-admins, else internal_user)."
@@ -189,7 +202,7 @@ locals {
       grant_types            = ["authorization_code", "refresh_token"]
       refresh_token_validity = "hours=12"
       redirects              = [{ matching_mode = "strict", url = "https://staging-app.unfoldhq.dev/api/auth/oidc/callback" }]
-      extra_scopes           = ["groups"]
+      extra_scopes           = ["unfold-staging-groups"]
       adopt                  = false
     }
     ploeg-mcp = {
