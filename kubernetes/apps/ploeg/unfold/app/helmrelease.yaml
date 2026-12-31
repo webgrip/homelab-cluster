@@ -22,29 +22,6 @@ spec:
     enable: true
     ignoreFailures: false
     timeout: 5m
-  postRenderers:
-    - kustomize:
-        patches:
-          - target:
-              kind: Deployment
-              name: unfold
-            patch: |-
-              apiVersion: apps/v1
-              kind: Deployment
-              metadata:
-                name: unfold
-              spec:
-                template:
-                  spec:
-                    containers:
-                      - name: workbench
-                        volumeMounts:
-                          - name: desktop-ledger
-                            mountPath: /desktop-ledger
-                    volumes:
-                      - name: desktop-ledger
-                        persistentVolumeClaim:
-                          claimName: unfold-desktop-ledger
   valuesFrom:
     - kind: Secret
       name: unfold-hq-ploeg-app
@@ -745,15 +722,11 @@ spec:
       url: https://mcp-ploeg.${SECRET_DOMAIN}/mcp
       clientId: ploeg-mcp
     extraEnv:
-      - name: UNFOLD_DESKTOP_CHAT_DB
-        value: /data/desktop-chats.db
-      - name: UNFOLD_DESKTOP_CHAT_LEDGER
-        value: /desktop-ledger/current.db
-      - name: UNFOLD_DESKTOP_CHAT_KEY
+      - name: UNFOLD_TASK_VIKUNJA_TOKEN
         valueFrom:
           secretKeyRef:
-            name: unfold-desktop-chat
-            key: key
+            name: agent-vikunja-token
+            key: VIKUNJA_API_TOKEN
       - name: UNFOLD_MCP_RESOURCE
         value: https://unfold.${SECRET_DOMAIN}/mcp
       - name: UNFOLD_MCP_ISSUER
