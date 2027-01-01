@@ -142,4 +142,4 @@ is still a name and not a value.
 
 ## Temporary control-plane resize
 
-The unfold-resize JWT mount accepts only the owner’s first manual run of the protected resize workflow on main. Each login permits four reads over 90 seconds including backend configuration. The provider and encrypted state credentials and disk key are sensitive. Keep the runner ephemeral and isolated. After rollout remove the reconcile block, disable the unfold-resize mount, delete its policy and remove the temporary config-admin grants. Verify login denial.
+The resize workflow is retired. Reconciliation disables the dedicated unfold-resize JWT mount and deletes its policy before dropping the temporary grants. Verify login denial after reconciliation.
