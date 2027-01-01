@@ -28,13 +28,6 @@ if printf '%s' "$policies" | grep -q '"unfold-resize"'; then
   bao policy delete unfold-resize || exit 1
 fi
 
-if printf '%s' "$mounts" | grep -q '"unfold-hub/"'; then
-  bao auth disable unfold-hub || exit 1
-fi
-if printf '%s' "$policies" | grep -q '"unfold-hub"'; then
-  bao policy delete unfold-hub || exit 1
-fi
-
 echo "==> policies"
 bao policy write admins /scripts/admins.hcl
 bao policy write snapshot /scripts/snapshot.hcl
@@ -242,6 +235,39 @@ JSON
 fi
 
 echo "==> unfold-main cluster (JWT auth on its service-account key)"
+(
+  set -e
+  bao policy write unfold-hub /scripts/unfold-hub.hcl
+  if ! bao auth list -format=json | grep -q '"unfold-hub/"'; then
+    bao auth enable -path=unfold-hub jwt
+  fi
+  bao write auth/unfold-hub/config oidc_discovery_url=https://token.actions.githubusercontent.com bound_issuer=https://token.actions.githubusercontent.com
+  bao write auth/unfold-hub/role/hub - <<'JSON'
+{
+  "role_type": "jwt",
+  "user_claim": "actor_id",
+  "bound_audiences": ["unfold-hub"],
+  "bound_claims": {
+    "repository_id": "1424322320",
+    "repository_owner_id": "355276777",
+    "repository": "unfold-hq/unfold-cluster",
+    "workflow_ref": "unfold-hq/unfold-cluster/.github/workflows/hub.yml@refs/heads/main",
+    "ref": "refs/heads/main",
+    "environment": "infra-hub",
+    "actor_id": "3602480",
+    "event_name": "workflow_dispatch",
+    "runner_environment": "self-hosted",
+    "run_attempt": "1"
+  },
+  "token_policies": ["unfold-hub"],
+  "token_no_default_policy": true,
+  "token_num_uses": 4,
+  "token_ttl": "90s",
+  "token_explicit_max_ttl": "90s"
+}
+JSON
+) >/dev/null || echo "WARN: unfold-hub configuration failed"
+
 if ! bao auth list -format=json 2>/dev/null | grep -q '"jwt-unfold-main/"'; then
   bao auth enable -path=jwt-unfold-main jwt >/dev/null 2>&1 \
     && echo "   jwt-unfold-main mounted" \
