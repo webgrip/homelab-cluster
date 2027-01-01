@@ -1,5 +1,19 @@
 # The unfold-hq GitHub Apps: Unfold moves to its own GitHub organisation
 
+## Retirement of the repository writer
+
+The [Terraform object](../../../../kubernetes/apps/github-config/unfold-hq/app/terraform.yaml)
+is suspended and has no automatic plan approval. Its state stays available for recovery.
+Do not resume it while the repository governance workflow is active. The workflow owns
+the development queue and auto-merge. Existing release protections and repository settings
+remain on GitHub without hourly enforcement by this object. Credentials used for other
+integrations are unchanged.
+
+Verify suspension with `kubectl -n github-config get terraform unfold-hq -o jsonpath='{.spec.suspend}'`.
+For recovery stop the successor first, remove suspension through review and inspect a fresh
+plan before approving any writes. The original installation procedure follows.
+
+
 Unfold moves from Forgejo `webgrip/unfold` to [github.com/unfold-hq/unfold](https://github.com/unfold-hq/unfold),
 which becomes its source of truth. GitHub Actions there publishes `ghcr.io/unfold-hq/unfold`,
 `ghcr.io/unfold-hq/unfold-agent` and the chart `oci://ghcr.io/unfold-hq/charts/unfold`, signed
