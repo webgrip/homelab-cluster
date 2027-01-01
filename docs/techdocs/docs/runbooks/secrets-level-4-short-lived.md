@@ -139,3 +139,7 @@ is still a name and not a value.
 
 - [infrastructure ADR-0004](https://forgejo.webgrip.dev/webgrip/infrastructure/src/branch/main/docs/adrs/0004-supply-chain-on-forgejo-harbor-openbao.md) — why signing went through the vault.
 - [ADR-0016](../adr/adr-0016-openbao-dynamic-postgres-credentials.md) — why database credentials are leases.
+
+## Temporary control-plane resize
+
+The unfold-resize JWT mount accepts only the owner’s first manual run of the protected resize workflow on main. Each login permits four reads over 90 seconds including backend configuration. The provider and encrypted state credentials and disk key are sensitive. Keep the runner ephemeral and isolated. After rollout remove the reconcile block, disable the unfold-resize mount, delete its policy and remove the temporary config-admin grants. Verify login denial.
