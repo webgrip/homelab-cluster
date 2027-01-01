@@ -50,6 +50,12 @@ path "database/rotate-root/*" {
 path "database/reset/*" {
   capabilities = ["update"]
 }
+path "sys/auth/unfold-resize" {
+  capabilities = ["create", "read", "update", "sudo", "delete"]
+}
+path "auth/unfold-resize/config" {
+  capabilities = ["create", "read", "update"]
+}
 path "sys/auth/jwt-unfold-main" {
   capabilities = ["create", "read", "update", "sudo"]
 }
