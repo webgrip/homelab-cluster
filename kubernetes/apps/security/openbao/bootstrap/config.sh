@@ -35,6 +35,13 @@ if printf '%s' "$policies" | grep -q '"unfold-hub"'; then
   bao policy delete unfold-hub || exit 1
 fi
 
+if printf '%s' "$mounts" | grep -q '"unfold-edge/"'; then
+  bao auth disable unfold-edge || exit 1
+fi
+if printf '%s' "$policies" | grep -q '"unfold-edge"'; then
+  bao policy delete unfold-edge || exit 1
+fi
+
 echo "==> policies"
 bao policy write admins /scripts/admins.hcl
 bao policy write snapshot /scripts/snapshot.hcl
@@ -240,39 +247,6 @@ JSON
     echo "   forgejo jwt auth mount not present yet (break-glass: bao auth enable -path=forgejo jwt)"
   fi
 fi
-
-(
-  set -e
-  bao policy write unfold-edge /scripts/unfold-edge.hcl
-  if ! bao auth list -format=json | grep -q '"unfold-edge/"'; then
-    bao auth enable -path=unfold-edge jwt
-  fi
-  bao write auth/unfold-edge/config oidc_discovery_url=https://token.actions.githubusercontent.com bound_issuer=https://token.actions.githubusercontent.com
-  bao write auth/unfold-edge/role/edge - <<'JSON'
-{
-  "role_type": "jwt",
-  "user_claim": "actor_id",
-  "bound_audiences": ["unfold-edge"],
-  "bound_claims": {
-    "repository_id": "1424322320",
-    "repository_owner_id": "355276777",
-    "repository": "unfold-hq/unfold-cluster",
-    "workflow_ref": "unfold-hq/unfold-cluster/.github/workflows/production-edge.yml@refs/heads/main",
-    "ref": "refs/heads/main",
-    "environment": "infra-edge",
-    "actor_id": "3602480",
-    "event_name": "workflow_dispatch",
-    "runner_environment": "self-hosted",
-    "run_attempt": "1"
-  },
-  "token_policies": ["unfold-edge"],
-  "token_no_default_policy": true,
-  "token_num_uses": 3,
-  "token_ttl": "90s",
-  "token_explicit_max_ttl": "90s"
-}
-JSON
-) >/dev/null || echo "WARN: unfold-edge configuration failed"
 
 echo "==> unfold-main cluster (JWT auth on its service-account key)"
 if ! bao auth list -format=json 2>/dev/null | grep -q '"jwt-unfold-main/"'; then

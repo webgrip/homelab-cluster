@@ -148,11 +148,8 @@ The resize workflow is retired. Reconciliation disables the dedicated unfold-res
 
 After planning, disable hub.yml and verify the isolated runner has left. Reconciliation disables the unfold-hub JWT mount and deletes its policy before removing temporary grants. Confirm login denial after reconciliation. Future worker operations need separate approval.
 
-## Production edge plan
+## Production edge retirement
 
-The temporary unfold-edge mount accepts only the first owner dispatch of production-edge.yml
-on main in infra-edge on the dedicated self-hosted runner. Three reads in 90 seconds cover
-Cloudflare provisioning and encrypted state settings. The Cloudflare credential can change
-account resources. Keep the workflow restricted to the reviewed production hostname and
-a separate state object. The ordering workflow and recovery keys are excluded. Disable
-dispatch, verify the runner is gone, disable the mount and delete its policy after use.
+Keep production-edge.yml disabled without a dedicated owner-approved window. Reconcile
+the bootstrap to disable the unfold-edge JWT mount and remove its policy. Check the
+runner group is empty before removing its workflow and environment restrictions.
