@@ -35,7 +35,7 @@ covers three stages:
 | App | Repository permissions | Key in OpenBao | Used by |
 | --- | --- | --- | --- |
 | `unfold-hq-gitops` | Administration: read and write; Secrets: read and write; Variables: read and write; Metadata: read | `secret/github/unfold-hq-app` | `Terraform/unfold-hq` (rulesets, settings) and the [GitHub secrets bridge](#the-secrets-bridge) writing into `unfold-hq/unfold` |
-| `unfold-hq-bot` | Contents, Pull requests, Issues, Workflows: read and write; Checks, Commit statuses, Dependabot alerts: read; Metadata: read | `secret/github/unfold-hq-bot-app` | Renovate on `unfold-hq/unfold`, and Ploeg's release-consumers job in `ploeg-hq/ploeg`, which opens the Ploeg-pin pull request in `unfold-hq/unfold` |
+| `unfold-hq-bot` | Contents, Pull requests, Issues, Workflows: read and write; Checks, Commit statuses, Dependabot alerts: read; Metadata: read | `secret/github/unfold-hq-bot-app` | Ploeg's release-consumers job in `ploeg-hq/ploeg`, which opens the Ploeg-pin pull request in `unfold-hq/unfold` |
 
 They are separate for the reason given in
 [the ploeg-hq Renovate App section](github-app-ploeg-hq.md#the-renovate-app): the gitops key can
@@ -49,14 +49,15 @@ Ploeg ADR-0192 ([wiring](#wiring-for-two-forges)).
 `unfold-hq` holds no Webgrip secret except what this repository's bridge writes. The Cloudflare
 account stays the current one for now.
 
+This cluster no longer runs Renovate for `unfold-hq`; that organisation runs its own.
+
 ## What PR 1 built, and what it does until the keys exist
 
 | Piece | Path | Without credentials |
 | --- | --- | --- |
 | Model owner | `github.owners.unfold-hq.app_secret_path: github/unfold-hq-app` in `kubernetes/apps/repo-config/repo-config/model/repos.yaml` | no repository under `unfold-hq/` yet, so no Terraform object plans anything for it |
 | Terraform object | `kubernetes/apps/github-config/unfold-hq/` (`Terraform/unfold-hq`, `vars.github_owner: unfold-hq`, own ServiceAccount, Role, network policies and `GitHubConfigUnfoldHqNotReady`) | `spec.suspend: true`: no runner pod, no plan |
-| OpenBao | policies `github-config-unfold-hq`, `renovate-github-app-token-unfold-hq`, and four more read paths on `github-secrets-bridge` (`kubernetes/apps/security/openbao/bootstrap/`) | grants on paths that are empty |
-| Renovate | `kubernetes/apps/renovate/renovate-operator/jobs/github-app-token-unfold-hq.cronjob.yaml`, `unfold-hq.yaml`, `configmap-unfold-hq.yaml` | the minter logs `app credentials absent` and exits 0; the RenovateJob reads its token Secret as optional and discovers nothing; `GitHubAppUnfoldHqBotPending` (info) |
+| OpenBao | policy `github-config-unfold-hq`, and four more read paths on `github-secrets-bridge` (`kubernetes/apps/security/openbao/bootstrap/`) | grants on paths that are empty |
 | Secrets bridge | five new targets in `kubernetes/apps/github-secrets-bridge/github-secrets-bridge/app/targets.json` | `unfold-hq/unfold` targets: `app credentials absent`, `GitHubAppUnfoldHqPending` (info). `ploeg-hq/ploeg` bot targets: `source absent`, `GitHubSecretsBridgeSourcePending` (info) |
 | Image signatures | `kubernetes/apps/kyverno/policies/app/image-verify-unfold-hq-audit.yaml` | matched no running image until PR 3; Audit only |
 | No push mirror | `unfold-distribution.job.yaml` removed from `forgejo-actions-secrets`; `scripts/forgejo-sync.sh --only mirror` is retired, and the `github-mirrors` reconciler only creates mirrors the model names (`webgrip/unfold` is not modelled) | live: nothing in this repository creates a push mirror to `github.com/webgrip/unfold` again |
@@ -214,18 +215,6 @@ the GitHub and Forgejo UIs; step 5 is PR 2.
 
      Expect five `written (absent on GitHub)` lines for the new targets and `already matches the
      source; no write` for `RELEASE_CONSUMER_TOKEN_FORGEJO`.
-   - run the Renovate token minter:
-
-     ```bash
-     mise exec -- kubectl -n renovate create job --from=cronjob/renovate-github-app-token-unfold-hq renovate-github-app-token-unfold-hq-first
-     mise exec -- kubectl -n renovate logs job/renovate-github-app-token-unfold-hq-first
-     ```
-
-     Expect `installation token for unfold written to Secret renovate/renovate-unfold-hq-token`.
-     Renovate does nothing on `unfold-hq/unfold` unless `renovate.json` is on `development`
-     (`requireConfig: required`). Unfold's `renovate.json` extends only Renovate's built-in
-     presets (`config:recommended`, `abandonments:recommended`, `mergeConfidence:all-badges`) and
-     carries the former Webgrip preset rules inline, so it needs no Webgrip preset on GitHub.
    - read the first plan of `Terraform/unfold-hq`:
 
      ```bash
@@ -565,7 +554,7 @@ ExternalSecret keeps the Secret it already wrote.
 1. On the App's settings page, **Generate a private key** (the old one keeps working).
 2. `mise exec -- bao kv patch secret/github/unfold-hq-app private_key=@<new .pem>`
    (or `secret/github/unfold-hq-bot-app`).
-3. Run the bridge and, for the bot, the token minter by hand (above) and check they succeed. A
+3. Run the bridge by hand (above) and check it succeeds. A
    new bot key also reaches `ploeg-hq/ploeg` within the hour as `RELEASE_CONSUMER_GITHUB_APP_PRIVATE_KEY`.
 4. Delete the old key on the App's settings page, and the `.pem` from your machine.
 
@@ -574,7 +563,6 @@ ExternalSecret keeps the Secret it already wrote.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `GitHubAppUnfoldHqPending` | no `secret/github/unfold-hq-app`, or one of its keys empty | [install and store](#install-and-store-only-after-the-transfer) |
-| `GitHubAppUnfoldHqBotPending` | no token Secret `renovate/renovate-unfold-hq-token`: the bot key is absent or the minter fails | same; then the minter log |
 | `GitHubSecretsBridgeSourcePending` on `RELEASE_CONSUMER_GITHUB_APP_*` | `secret/github/unfold-hq-bot-app` not stored yet | same |
 | bridge log `OpenBao denied reading secret/... (403)` | the path is in `targets.json` but not in `github-secrets-bridge.hcl`, or `config.sh` has not run yet | the `openbao-config` CronJob runs every five minutes; check its log |
 | bridge log `GitHub refused an installation token … (404)` or `(422)` | the App is not installed on the target repository | install it on `unfold-hq/unfold` (or `ploeg-hq/ploeg` for the bot targets) |
