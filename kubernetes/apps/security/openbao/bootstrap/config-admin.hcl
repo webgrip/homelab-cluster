@@ -59,9 +59,3 @@ path "auth/jwt-unfold-main/config" {
 path "transit/keys/unfold-audit" {
   capabilities = ["create", "read", "update"]
 }
-path "sys/auth/unfold-edge" {
-  capabilities = ["create", "read", "update", "sudo", "delete"]
-}
-path "auth/unfold-edge/config" {
-  capabilities = ["create", "read", "update"]
-}
