@@ -79,6 +79,15 @@ flow and which applications get it, with mocked providers (`mise exec -- tofu te
 DNS prerequisite: the application pod must resolve `authentik.${SECRET_DOMAIN}`; see the
 [split-DNS runbook](../runbooks/dns-split-dns.md).
 
+## The SCIM token for Unfold staging
+
+`unfold-staging-scim-token` in `authentik` generates one bearer token and pushes it to
+`secret/authentik/unfold-staging-scim`, which the access-plane module may read, and to
+`secret/unfold-main/staging/scim`, which the Unfold cluster reads. Nothing uses it yet: the SCIM
+provider for the `unfold-staging` application follows once staging accepts the token. Whoever holds
+it can create and disable accounts on Unfold staging, so replace it by deleting the generated Secret,
+never by typing a value.
+
 ## Retrieving OIDC credentials
 
 The module sets a provider's client secret from the vault, so the vault is the answer:
