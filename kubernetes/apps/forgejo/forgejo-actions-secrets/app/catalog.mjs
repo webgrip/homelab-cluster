@@ -14,6 +14,10 @@ async function get(path, authorization, accept = 'application/json') {
 }
 
 async function images(name, pattern) {
+  const [owner, image] = name.split('/')
+  const packages = await (await get('/api/v1/packages/' + owner + '?type=container&q=' + image + '&limit=50', 'token ' + read('/pull/token'))).json()
+  const published = packages.some(pkg => pkg.name === image)
+  console.log(name, published ? 'listed' : 'no matching package listed')
   const auth = 'Basic ' + Buffer.from(read('/pull/username') + ':' + read('/pull/token')).toString('base64')
   const {token} = await (await get('/v2/token?scope=repository:' + name + ':pull', auth)).json()
   if (!token) throw new Error('No registry access for ' + name)
