@@ -144,9 +144,9 @@ is still a name and not a value.
 
 The resize workflow is retired. Reconciliation disables the dedicated unfold-resize JWT mount and deletes its policy before dropping the temporary grants. Verify login denial after reconciliation.
 
-## Temporary second worker plan
+## Temporary second worker order
 
-After planning, disable hub.yml and verify the isolated runner has left. Reconciliation disables the unfold-hub JWT mount and deletes its policy before removing temporary grants. Confirm login denial after reconciliation. Future worker operations need separate approval.
+The unfold-hub JWT mount accepts only the owner's first manual attempt on the main branch of hub.yml in the infra-hub environment on an isolated runner. The token can read the four approved paths for 90 seconds. Disable the workflow after use, disable this mount and delete its policy before removing the temporary grants. Confirm denial. The old resize workflow stays disabled.
 
 ## Production edge retirement
 
