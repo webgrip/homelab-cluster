@@ -35,13 +35,6 @@ if printf '%s' "$policies" | grep -q '"unfold-hub"'; then
   bao policy delete unfold-hub || exit 1
 fi
 
-if printf '%s' "$mounts" | grep -q '"unfold-edge/"'; then
-  bao auth disable unfold-edge || exit 1
-fi
-if printf '%s' "$policies" | grep -q '"unfold-edge"'; then
-  bao policy delete unfold-edge || exit 1
-fi
-
 echo "==> policies"
 bao policy write admins /scripts/admins.hcl
 bao policy write snapshot /scripts/snapshot.hcl
@@ -248,6 +241,64 @@ JSON
   fi
 fi
 
+(
+  set -e
+  bao policy write unfold-edge /scripts/unfold-edge.hcl
+  if ! bao auth list -format=json | grep -q '"unfold-edge/"'; then
+    bao auth enable -path=unfold-edge jwt
+  fi
+  bao write auth/unfold-edge/config oidc_discovery_url=https://token.actions.githubusercontent.com bound_issuer=https://token.actions.githubusercontent.com
+  bao write auth/unfold-edge/role/edge - <<'JSON'
+{
+  "role_type": "jwt",
+  "user_claim": "actor_id",
+  "bound_audiences": ["unfold-edge"],
+  "bound_claims": {
+    "repository_id": "1424322320",
+    "repository_owner_id": "355276777",
+    "repository": "unfold-hq/unfold-cluster",
+    "workflow_ref": "unfold-hq/unfold-cluster/.github/workflows/production-edge.yml@refs/heads/main",
+    "ref": "refs/heads/main",
+    "environment": "infra-edge",
+    "actor_id": "3602480",
+    "event_name": "workflow_dispatch",
+    "runner_environment": "self-hosted",
+    "run_attempt": "1"
+  },
+  "token_policies": ["unfold-edge"],
+  "token_no_default_policy": true,
+  "token_num_uses": 3,
+  "token_ttl": "90s",
+  "token_explicit_max_ttl": "90s"
+}
+JSON
+  bao policy write unfold-edge-connector /scripts/unfold-edge-connector.hcl
+  bao write auth/unfold-edge/role/connector - <<'JSON'
+{
+  "role_type": "jwt",
+  "user_claim": "actor_id",
+  "bound_audiences": ["unfold-edge-connector"],
+  "bound_claims": {
+    "repository_id": "1424322320",
+    "repository_owner_id": "355276777",
+    "repository": "unfold-hq/unfold-cluster",
+    "workflow_ref": "unfold-hq/unfold-cluster/.github/workflows/production-edge.yml@refs/heads/main",
+    "ref": "refs/heads/main",
+    "environment": "infra-edge",
+    "actor_id": "3602480",
+    "event_name": "workflow_dispatch",
+    "runner_environment": "self-hosted",
+    "run_attempt": "1"
+  },
+  "token_policies": ["unfold-edge-connector"],
+  "token_no_default_policy": true,
+  "token_num_uses": 1,
+  "token_ttl": "90s",
+  "token_explicit_max_ttl": "90s"
+}
+JSON
+) >/dev/null || echo "WARN: unfold-edge configuration failed"
+
 echo "==> unfold-main cluster (JWT auth on its service-account key)"
 if ! bao auth list -format=json 2>/dev/null | grep -q '"jwt-unfold-main/"'; then
   bao auth enable -path=jwt-unfold-main jwt >/dev/null 2>&1 \
@@ -257,6 +308,19 @@ fi
 if bao write auth/jwt-unfold-main/config \
      jwt_validation_pubkeys=@/scripts/unfold-main-service-account.pem \
      bound_issuer="https://10.64.0.10:6443" >/dev/null 2>&1; then
+  bao policy write unfold-production-edge /scripts/unfold-production-edge.hcl || exit 1
+  bao write auth/jwt-unfold-main/role/unfold-production-edge - >/dev/null <<'JSON' || exit 1
+{
+  "role_type": "jwt",
+  "user_claim": "sub",
+  "bound_audiences": ["openbao-unfold-production-edge"],
+  "bound_subject": "system:serviceaccount:unfold-production-edge:unfold-production-edge-reader",
+  "token_policies": ["unfold-production-edge"],
+  "token_no_default_policy": true,
+  "token_ttl": "5m",
+  "token_explicit_max_ttl": "5m"
+}
+JSON
   if bao write auth/jwt-unfold-main/role/unfold-main-external-secrets - >/dev/null <<'JSON'
 {
   "role_type": "jwt",
